@@ -15,6 +15,7 @@ private:
 public:
 	explicit Module(const BinModule&);
 	explicit Module(const std::string&);
+	Module() = default;
 
 	[[nodiscard]] string get_id_text() const;
 	[[nodiscard]] string get_module_name() const;
