@@ -1,4 +1,3 @@
-#include <GL/gl.h>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
@@ -16,22 +15,21 @@
 #include "Module.hpp"
 #include "Player.hpp"
 
+// we are golang now boys
 template<typename F>
 struct deferrer {
 	F f;
 	~deferrer() { f(); }
 };
-
 enum class dummy {};
-
 template<typename F>
 deferrer<std::decay_t<F>> operator+(dummy, F &&f) {
 	return { std::forward<F>(f) };
 }
-
 #define defer_concat_impl(a, b) a##b
 #define defer_concat(a, b) defer_concat_impl(a, b)
 #define defer auto defer_concat(defer, __LINE__) = dummy{} + [&]
+
 
 void main_gui(AweXM::Module &mod, AweXM::Player &p, GLFWwindow *win) {
 	if (ImGui::BeginMainMenuBar()) {

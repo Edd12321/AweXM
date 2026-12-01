@@ -86,6 +86,7 @@ FetchContent_Declare(
 	GIT_SHALLOW    TRUE
     GIT_PROGRESS   ON
 )
+
 FetchContent_MakeAvailable(glfw imgui miniaudio nfde)
 find_package(OpenGL REQUIRED)
 add_library(imgui_lib STATIC
