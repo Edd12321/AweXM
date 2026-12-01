@@ -105,6 +105,9 @@ target_link_libraries(imgui_lib PUBLIC
     glfw
     OpenGL::GL
 )
+
+set(AUDIT_EXT_LIBS_ALLOW "nfde" CACHE STRING "pentru ca literalmente folosesc")
+
 ###############################################################################
 
 # External dependencies with find_package
