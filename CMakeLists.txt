@@ -10,7 +10,16 @@ set(TESTS_EXECUTABLE_NAME "${MAIN_PROJECT_NAME}_test")
 # needs to be before `project()` to take effect
 option(CMAKE_EXPORT_COMPILE_COMMANDS "Export compilation database" ON)
 
-project(${MAIN_PROJECT_NAME})
+if(APPLE)
+    set(CMAKE_C_COMPILER "/usr/bin/clang" CACHE FILEPATH "" FORCE)
+    set(CMAKE_OBJC_COMPILER "/usr/bin/clang" CACHE FILEPATH "" FORCE)
+    set(CMAKE_OBJCXX_COMPILER "/usr/bin/clang++" CACHE FILEPATH "" FORCE)
+endif()
+
+project(${MAIN_PROJECT_NAME} LANGUAGES C CXX)
+if(APPLE)
+	enable_language(OBJC OBJCXX)
+endif()
 # set(CMAKE_PROJECT_VERSION_MAJOR 0)
 # set(CMAKE_PROJECT_VERSION_MINOR 0)
 # set(CMAKE_PROJECT_VERSION_PATCH 1)
@@ -60,6 +69,7 @@ set(MINIAUDIO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 
 FetchContent_Declare(
     glfw
+	SYSTEM
     GIT_REPOSITORY https://github.com/glfw/glfw.git
     GIT_TAG        3.4
 	GIT_SHALLOW    TRUE
@@ -67,6 +77,7 @@ FetchContent_Declare(
 )
 FetchContent_Declare(
     imgui
+	SYSTEM
     GIT_REPOSITORY https://github.com/ocornut/imgui.git
     GIT_TAG        v1.92.5
 	GIT_SHALLOW    TRUE
@@ -74,6 +85,7 @@ FetchContent_Declare(
 )
 FetchContent_Declare(
     miniaudio
+	SYSTEM
     GIT_REPOSITORY https://github.com/mackron/miniaudio.git
     GIT_TAG        0.11.26
 	GIT_SHALLOW    TRUE
@@ -81,13 +93,15 @@ FetchContent_Declare(
 )
 FetchContent_Declare(
     nfde
-    GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
+	SYSTEM
+	GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
     GIT_TAG        v1.4.1
 	GIT_SHALLOW    TRUE
     GIT_PROGRESS   ON
 )
-
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(glfw imgui miniaudio nfde)
+
 find_package(OpenGL REQUIRED)
 add_library(imgui_lib STATIC
     ${imgui_SOURCE_DIR}/imgui.cpp
@@ -97,10 +111,26 @@ add_library(imgui_lib STATIC
     ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
 )
-target_include_directories(imgui_lib PUBLIC
+target_include_directories(imgui_lib SYSTEM PUBLIC
     ${imgui_SOURCE_DIR}
     ${imgui_SOURCE_DIR}/backends
 )
+set_target_properties(imgui_lib PROPERTIES EXPORT_COMPILE_COMMANDS OFF)
+if(APPLE)
+    set_source_files_properties(
+        "${glfw_SOURCE_DIR}/src/cocoa_init.m"
+        "${glfw_SOURCE_DIR}/src/cocoa_joystick.m"
+        "${glfw_SOURCE_DIR}/src/nsgl_context.m"
+        "${glfw_SOURCE_DIR}/src/cocoa_window.m"
+        "${glfw_SOURCE_DIR}/src/cocoa_monitor.m"
+        PROPERTIES LANGUAGE OBJC
+    )
+    set_source_files_properties(
+        "${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp"
+        PROPERTIES LANGUAGE OBJCXX
+    )
+endif()
+
 target_link_libraries(imgui_lib PUBLIC
     glfw
     OpenGL::GL
@@ -173,6 +203,13 @@ target_link_libraries(${MAIN_EXECUTABLE_NAME} PRIVATE
     imgui_lib
     miniaudio
     nfd)
+if(APPLE)
+    target_compile_definitions(${MAIN_EXECUTABLE_NAME} PRIVATE GL_SILENCE_DEPRECATION)
+endif()
+if(MINGW)
+    target_link_options(${MAIN_EXECUTABLE_NAME} PRIVATE -static -static-libgcc -static-libstdc++)
+endif()
+
 
 # target_link_directories(${MAIN_EXECUTABLE_NAME} PRIVATE ${<SomeLib>_BINARY_DIR}/lib)
 # target_link_libraries(${MAIN_EXECUTABLE_NAME} <SomeLib>)
