@@ -127,7 +127,7 @@ void Player::process_cell_tick0_eff(const Pattern::Cell &cell, ChannelState &out
 		break;
 	case 'B':
 		/* Position jump */ {
-			row_jump = true;
+			row_jump = pattern_break = true;
 			new_song_pos = xx;
 			row_jump_target = 0;
 		}
@@ -564,8 +564,10 @@ void Player::advance() {
 			if (++row >= T.size())
 				pattern_break = true;
 		}
-		if (row_jump || pattern_break)
+		if (row_jump || pattern_break) {
 			row = row_jump_target;
+			row_jump_target = 0; // bug E6x
+		}
 		if (pattern_break) {
 			if (nice_mode)
 				std::cerr << cursor_bottom_left;
@@ -575,8 +577,8 @@ void Player::advance() {
 			new_song_pos = song_pos + 1;
 			row_jump_target = 0;
 		}
-		row_jump = false;
-		pattern_break = false;
+		if (row >= T.size()) row = 0; // bug play garbage
+		row_jump = pattern_break = false;
 	}
 }
 
