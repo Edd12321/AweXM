@@ -17,7 +17,7 @@ vector<sword> Sample::delta2direct8(const vector<byte> &d) {
 
 vector<sword> Sample::delta2direct16(const vector<byte> &d) {
 	if (d.size() % 2)
-		throw std::runtime_error("bad 16-bit sample size");
+		throw decode_exception("bad 16-bit sample size");
 	
 	sword old = 0;
 	vector<sword> ret(d.size() / 2);

@@ -9,7 +9,7 @@ void read_bin_xm_header(istream &in, BinXMHeader &h) {
 	binread(in, h.tracker_name);
 	binread(in, h.version_number);
 	if (h.version_number != 0x0104)
-		throw std::runtime_error("unsupported XM format version "
+		throw parse_exception("unsupported XM format version "
 		    + std::to_string(h.version_number));
 	binread(in, h.header_size);
 	binread(in, h.song_length);
@@ -19,7 +19,7 @@ void read_bin_xm_header(istream &in, BinXMHeader &h) {
 	else	
 		pt_len = h.song_length;
 	if (h.song_length < 1 || h.song_length > 256)
-		throw std::runtime_error("invalid song length "
+		throw parse_exception("invalid song length "
 		    + std::to_string(h.song_length));
 	binread(in, h.restart_position);
 	binread(in, h.number_of_channels);

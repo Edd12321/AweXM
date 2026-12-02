@@ -64,12 +64,10 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, GLFWwindow *win) {
 		}
 	}
 
-	if (mod.get_patterns().empty() || mod.get_pattern_order_table().empty())
+	if (mod.get_pattern_order_table().empty())
 		return;
 	auto song_pos = p.get_song_pos();
 	auto order = mod.get_pattern_order_table()[song_pos];
-	if (mod.get_patterns().empty())
-		return;
 	const auto &pat = mod.get_patterns()[order].get_table();
 	auto chans = static_cast<int>(pat.empty() ? 0 : pat[0].size());
 	auto rows = static_cast<int>(pat.size());

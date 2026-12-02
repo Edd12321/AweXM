@@ -14,6 +14,18 @@ if(APPLE)
     set(CMAKE_C_COMPILER "/usr/bin/clang" CACHE FILEPATH "" FORCE)
     set(CMAKE_OBJC_COMPILER "/usr/bin/clang" CACHE FILEPATH "" FORCE)
     set(CMAKE_OBJCXX_COMPILER "/usr/bin/clang++" CACHE FILEPATH "" FORCE)
+
+    execute_process(
+        COMMAND xcrun --show-sdk-path
+        OUTPUT_VARIABLE MACOS_SDK_PATH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+
+    add_compile_options(
+        $<$<COMPILE_LANGUAGE:CXX>:-stdlib=libc++>
+        $<$<COMPILE_LANGUAGE:CXX>:-isystem${MACOS_SDK_PATH}/usr/include/c++/v1>
+    )
+    add_link_options(-stdlib=libc++)
 endif()
 
 project(${MAIN_PROJECT_NAME} LANGUAGES C CXX)

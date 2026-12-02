@@ -65,6 +65,22 @@ string volumecol2str(byte);
 double note2period(byte, int, bool);
 double period2freq(double, bool);
 
+// Tema 2: ierarhie exceptii
+class exception : public std::runtime_error {
+public:
+	using std::runtime_error::runtime_error;
+};
+
+class parse_exception : public exception {
+public:
+	using exception::exception;
+};
+
+class decode_exception : public exception {
+public:
+	using exception::exception;
+};
+
 #define AWEXM_DRY_AVOIDER_DEF(oper, stream, C, before, after)                            \
 template<typename T, typename = typename std::enable_if<!is_collection<T>::value>::type> \
 void bin##oper(std::stream &s, T &dst, std::streamsize len = sizeof(T)) {                \
