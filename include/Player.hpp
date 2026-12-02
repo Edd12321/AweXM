@@ -53,6 +53,13 @@ public:
 	void load(const Module &md);
 	static void effmem_handle(ChannelState&, int, byte&, byte&, byte&);
 
+	[[nodiscard]] byte get_song_pos() const noexcept {
+		return song_pos;
+	}
+	[[nodiscard]] word get_row() const noexcept {
+		return row;
+	}
+
 	void play(size_t framecnt = 512, double rate = 48000, bool nice = false);
 	void render(vector<vector<sword>>&, size_t, double rate);
 	void advance();

@@ -21,6 +21,7 @@ Cool tracks I recommend testing this player with:
 - [Dubmood - Insert No Coins](https://modarchive.org/index.php?request=view_by_moduleid&query=182917);
 - [Dubmood - Track Tracking](https://demozoo.org/music/342096/);
 - [Zalza - My Dirty Old Kamel](https://modarchive.org/index.php?request=view_by_moduleid&query=154017);
+- [Orion - Keygentune 2003](https://demozoo.org/music/395315/).
 
 Tracks that currently sound bad (effects not supported properly):
 - [Fearofdark - Rollin' Down The Street, In My Katamari](https://modarchive.org/index.php?request=view_by_moduleid&query=169549) (I think this is due to a lack of envelope/fade-out support. FoD tracks in general sustain notes too much, I ought to look into this soon);

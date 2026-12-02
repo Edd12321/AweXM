@@ -1,6 +1,9 @@
+#define MINIAUDIO_IMPLEMENTATION
+
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <sstream>
 #include <typeinfo>
 #include <type_traits>
 #include <utility>
@@ -55,8 +58,43 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, GLFWwindow *win) {
 				} else if (result == NFD_ERROR)
 					std::cerr << "NFD error\n";
 			}
-			if (ImGui::MenuItem("Exit (TBD)")) {
+			if (ImGui::MenuItem("Exit")) {
 				glfwSetWindowShouldClose(win, GLFW_TRUE);
+			}
+		}
+	}
+
+	if (mod.get_patterns().empty() || mod.get_pattern_order_table().empty())
+		return;
+	auto song_pos = p.get_song_pos();
+	auto order = mod.get_pattern_order_table()[song_pos];
+	if (mod.get_patterns().empty())
+		return;
+	const auto &pat = mod.get_patterns()[order].get_table();
+	auto chans = static_cast<int>(pat.empty() ? 0 : pat[0].size());
+	auto rows = static_cast<int>(pat.size());
+
+	bool pv = ImGui::Begin("Pattern View");
+	defer { ImGui::End(); };		
+	if (pv) {
+		if (ImGui::BeginTable("Current Pattern", chans, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+			defer { ImGui::EndTable(); };
+	
+			for (int ch = 0; ch < chans; ++ch)
+				ImGui::TableSetupColumn(("Channel #" + std::to_string(ch)).c_str());
+			ImGui::TableHeadersRow();
+			for (int i = 0; i < rows; ++i) {
+				ImGui::TableNextRow();
+				if (i == p.get_row())
+					ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, IM_COL32(80, 120, 200, 140));
+				else ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, IM_COL32(255, 255, 255, 0));
+				for (int ch = 0; ch < chans; ++ch) {
+					ImGui::TableSetColumnIndex(ch);
+					std::stringstream ss;
+					ss << pat[i][ch];
+					std::string str = ss.str();
+					ImGui::Text("%s", str.c_str());
+				}
 			}
 		}
 	}

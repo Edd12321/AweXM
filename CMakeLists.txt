@@ -127,6 +127,7 @@ if(APPLE)
     )
     set_source_files_properties(
         "${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp"
+		"${PROJECT_SOURCE_DIR}/app/main.cpp"
         PROPERTIES LANGUAGE OBJCXX
     )
 endif()
