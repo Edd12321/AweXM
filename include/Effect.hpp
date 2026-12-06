@@ -11,7 +11,7 @@ private:
 public:
 	virtual void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0; 
 	virtual void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0;
-	virtual shared_ptr<Effect> clone() const = 0;
+	[[nodiscard]] virtual shared_ptr<Effect> clone() const = 0;
 	virtual ~Effect() = default;
 };
 

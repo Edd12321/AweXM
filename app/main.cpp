@@ -1,5 +1,7 @@
+#include "util.hpp"
 #define MINIAUDIO_IMPLEMENTATION
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
@@ -32,9 +34,38 @@ deferrer<std::decay_t<F>> operator+(dummy, F &&f) {
 #define defer_concat_impl(a, b) a##b
 #define defer_concat(a, b) defer_concat_impl(a, b)
 #define defer auto defer_concat(defer, __LINE__) = dummy{} + [&]
+//
 
+// miniaudio stuff
+struct MiniCtx {
+	AweXM::Player *p;
+	std::vector<std::vector<AweXM::sword>> buf;
+	double rate;
+};
 
-void main_gui(AweXM::Module &mod, AweXM::Player &p, GLFWwindow *win) {
+void callback(ma_device *dev, void *out, [[maybe_unused]] const void *in, ma_uint32 fc) {
+	auto *out16 = static_cast<int16_t*>(out);
+	auto ctx = static_cast<MiniCtx*>(dev->pUserData);
+
+	if (!ctx->p->get_module()) {
+		std::fill_n(out16, fc * 2, 0);
+		return;
+	}
+	std::size_t nc = ctx->p->get_module()->get_number_of_channels();
+	if (ctx->buf.size() < fc || (!ctx->buf.empty() && ctx->buf[0].size() < 2 + nc))
+		ctx->buf = std::vector<std::vector<AweXM::sword>>(fc, std::vector<AweXM::sword>(2 + nc));
+	ctx->p->render(ctx->buf, fc, ctx->rate);
+	for (ma_uint32 i = 0; i < fc; ++i) {
+		out16[2 * i] = ctx->buf[i][0];
+		out16[2 * i + 1] = ctx->buf[i][1];
+	}
+}
+//
+
+void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *win) {
+	//-------------------------------------------------------------------------------------------------------------
+	// bar
+	//-------------------------------------------------------------------------------------------------------------
 	if (ImGui::BeginMainMenuBar()) {
 		defer { ImGui::EndMainMenuBar(); };
 		
@@ -51,6 +82,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, GLFWwindow *win) {
 					try {
 						mod = AweXM::Module(path.get());
 						p.load(mod);
+						p.make_nice();
 					} catch (std::exception const& err) {
 						std::cerr << "File selector threw " << typeid(err).name()
 						          << " and message what(): " << err.what() << '\n';
@@ -71,7 +103,32 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, GLFWwindow *win) {
 	const auto &pat = mod.get_patterns()[order].get_table();
 	auto chans = static_cast<int>(pat.empty() ? 0 : pat[0].size());
 	auto rows = static_cast<int>(pat.size());
+	//-------------------------------------------------------------------------------------------------------------
+	// waves
+	//-------------------------------------------------------------------------------------------------------------
+	bool osc = ImGui::Begin("Oscilloscope");
+	defer { ImGui::End(); };
+	if (osc) {
+		ImVec2 avail = ImGui::GetContentRegionAvail();
+		float spc = ImGui::GetStyle().ItemSpacing.x * (static_cast<float>(chans) - 1);
+		float w = (avail.x - spc) / static_cast<float>(chans);
+		float h = avail.y;
+		for (int ch = 0; ch < chans; ++ch) {
+			std::vector<float> buf(ctx.buf.size(), 0.f);
+			for (std::size_t i = 0; i < ctx.buf.size(); ++i)
+				if (static_cast<std::size_t>(ch) + 2 < ctx.buf[i].size())
+					buf[i] = ctx.buf[i][ch + 2];
+			auto str = "##Wave" + std::to_string(ch);
+			ImGui::PlotLines(str.c_str(), buf.data(), static_cast<int>(buf.size()),
+			                 0, nullptr, FLT_MAX, FLT_MAX, ImVec2(w, h));
+			if (ch + 1 < chans)
+				ImGui::SameLine();
+		}
+	}
 
+	//-------------------------------------------------------------------------------------------------------------
+	// pattern view
+	//-------------------------------------------------------------------------------------------------------------
 	bool pv = ImGui::Begin("Pattern View");
 	defer { ImGui::End(); };		
 	if (pv) {
@@ -81,10 +138,13 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, GLFWwindow *win) {
 			for (int ch = 0; ch < chans; ++ch)
 				ImGui::TableSetupColumn(("Channel #" + std::to_string(ch)).c_str());
 			ImGui::TableHeadersRow();
+			int cur_row = p.get_row();
 			for (int i = 0; i < rows; ++i) {
 				ImGui::TableNextRow();
-				if (i == p.get_row())
+				if (i == cur_row) {
 					ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, IM_COL32(80, 120, 200, 140));
+					ImGui::SetScrollHereY(.5f);
+				}
 				else ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, IM_COL32(255, 255, 255, 0));
 				for (int ch = 0; ch < chans; ++ch) {
 					ImGui::TableSetColumnIndex(ch);
@@ -115,7 +175,27 @@ int main(int argc, char **argv) {
 			if (argc > 2) {
 				mod = AweXM::Module(argv[2]);
 				p.load(mod);
+				p.make_nice();
 			}
+
+			auto nc = p.get_module() ? p.get_module()->get_number_of_channels() : 0;
+			MiniCtx ctx{
+				&p,
+				std::vector<std::vector<AweXM::sword>>(512, std::vector<AweXM::sword>(2 + nc)),
+				48000
+			};
+			ma_device_config devcfg  = ma_device_config_init(ma_device_type_playback);
+			devcfg.playback.format   = ma_format_s16;
+			devcfg.playback.channels = 2;
+			devcfg.sampleRate        = static_cast<ma_uint32>(ctx.rate);
+			devcfg.dataCallback      = callback;
+			devcfg.pUserData         = &ctx;
+			ma_device dev;
+			if (ma_device_init(nullptr, &devcfg, &dev) != MA_SUCCESS)
+				throw AweXM::audio_exception("ma_device_init failure");
+			defer { ma_device_uninit(&dev); };
+			if (ma_device_start(&dev) != MA_SUCCESS)
+				throw AweXM::audio_exception("ma_device_start failure");
 
 			glfwInit();
 			GLFWwindow *win = glfwCreateWindow(1280, 720, "AweXM", nullptr, nullptr);
@@ -129,7 +209,7 @@ int main(int argc, char **argv) {
 				ImGui_ImplOpenGL3_NewFrame();
 				ImGui_ImplGlfw_NewFrame();
 				ImGui::NewFrame();
-				main_gui(mod, p, win);
+				main_gui(mod, p, ctx, win);
 				ImGui::Render();
 				int w, h;
 				glfwGetFramebufferSize(win, &w, &h);
@@ -143,14 +223,17 @@ int main(int argc, char **argv) {
 			ImGui::DestroyContext();
 			glfwDestroyWindow(win);
 			glfwTerminate();
+
 		} else if (argc == 3 && dump) {
 			AweXM::Module mod(argv[2]);
 			std::cout << mod << '\n';
+
 		} else if (argc == 3 && (piperaw || pipenice)) {
 			AweXM::Module mod(argv[2]);
 			AweXM::Player p;
 			p.load(mod);
 			p.play(512, 48000, pipenice);
+
 		} else {
 			std::cerr << "usage: " << argv[0] << ' ' << opts << " <file>\n";
 			return EXIT_SUCCESS; // EXIT_FAILURE;

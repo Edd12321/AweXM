@@ -76,6 +76,9 @@ public:
 	[[nodiscard]] const Module *get_module() const noexcept {
 		return m;
 	}
+	void make_nice() noexcept {
+		nice_mode = true;
+	}
 
 	friend class Effects::PositionJump;
 	friend class Effects::PatternBreak;
