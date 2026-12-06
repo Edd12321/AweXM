@@ -36,10 +36,10 @@ Tracks that currently sound bad (effects not supported properly):
 - [Zabutom - Final Blast](https://modarchive.org/index.php?request=view_by_moduleid&query=205574) (the bass sounds fine but there is no lead melody).
 
 ## Libraries used
-- [Dear ImGui](https://github.com/ocornut/imgui);
-- OpenGL/[GLFW](https://github.com/glfw/glfw);
-- [Native File Dialog Extended](https://github.com/btzy/nativefiledialog-extended);
-- [miniaudio](https://github.com/mackron/miniaudio).
+- [Dear ImGui](https://github.com/ocornut/imgui) : `imgui.h`, `imgui_impl_glfw.h`, `imgui_impl_opengl3.h`;
+- OpenGL/[GLFW](https://github.com/glfw/glfw): `GLFW/glfw3.h`;
+- [Native File Dialog Extended](https://github.com/btzy/nativefiledialog-extended): `nfd.hpp`;
+- [miniaudio](https://github.com/mackron/miniaudio): `miniaudio.h`.
 
 <details>
 <summary>**Original template's README (Romanian language)**</summary>

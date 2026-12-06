@@ -11,6 +11,7 @@ private:
 public:
 	virtual void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0; 
 	virtual void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0;
+	virtual shared_ptr<Effect> clone() const = 0;
 	virtual ~Effect() = default;
 };
 
@@ -19,6 +20,9 @@ public:
 	public: \
 		void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override; \
 		void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override; \
+		[[maybe_unused]] shared_ptr<Effect> clone() const override { \
+			return make_shared<Name>(*this); \
+		} \
 	};
 
 #define AWEXM_DECL_EFF(Name) AWEXM_DECL_EFF_B(Effect, Name)
@@ -53,49 +57,7 @@ AWEXM_DECL_EFF(VolumeSlide)
 AWEXM_DECL_EFF(GlobalVolumeSlide)
 AWEXM_DECL_EFF(PanningSlide)
 
-static inline shared_ptr<Effect> dispatch_eff(int E, byte x) {
-	static const unordered_map<int, shared_ptr<Effect>> tab = {
-		{ '3', make_shared<TonePortamento>() },
-		{ '4', make_shared<Vibrato>() },
-		{ '8', make_shared<SetPanning>() },
-		{ '9', make_shared<SampleOffset>() },
-		{ 'B', make_shared<PositionJump>() },
-		{ 'C', make_shared<SetVolume>() },
-		{ 'D', make_shared<PatternBreak>() },
-		{ 'F', make_shared<SetSpeed>() },
-		{ 'G', make_shared<SetGlobalVolume>() },
-		{ 'K', make_shared<KeyOff>() },
-		
-		{ '0', make_shared<Arpeggio>() },
-		{ '1', make_shared<PortamentoUp>() },
-		{ '2', make_shared<PortamentoDown>() },
-		{ '5', make_shared<VolumeSlideWithTonePortamento>() },
-		{ '6', make_shared<VolumeSlideWithVibrato>() },
-		{ 'A', make_shared<VolumeSlide>() },
-		{ 'H', make_shared<GlobalVolumeSlide>() },
-		{ 'P', make_shared<PanningSlide>() }
-	
-	}, E_tab = {
-		{ 0x1, make_shared<FinePortamentoUp>() },
-		{ 0x2, make_shared<FinePortamentoDown>() },
-		{ 0x4, make_shared<SetVibratoWaveform>() },
-		{ 0xA, make_shared<FineVolumeSlideUp>() },
-		{ 0xB, make_shared<FineVolumeSlideDown>() },
-		{ 0xC, make_shared<NoteCut>() },
-		{ 0xE, make_shared<PatternDelay>() }
-	};
-
-	if (E == 'E') {
-		auto fnd = E_tab.find(x);
-		if (fnd != E_tab.end())
-			return fnd->second;
-	} else {
-		auto fnd = tab.find(E);
-		if (fnd != tab.end())
-			return fnd->second;
-	}
-	return nullptr;
-}
+shared_ptr<Effect> dispatch_eff(int, byte);
 
 }
 

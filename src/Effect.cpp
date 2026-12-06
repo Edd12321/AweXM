@@ -17,6 +17,52 @@
 using namespace AweXM::Effects;
 namespace AweXM {
 
+shared_ptr<Effect> Effects::dispatch_eff(int E, byte x) {
+	static const unordered_map<int, shared_ptr<Effect>> tab = {
+		{ '3', make_shared<TonePortamento>() },
+		{ '4', make_shared<Vibrato>() },
+		{ '8', make_shared<SetPanning>() },
+		{ '9', make_shared<SampleOffset>() },
+		{ 'B', make_shared<PositionJump>() },
+		{ 'C', make_shared<SetVolume>() },
+		{ 'D', make_shared<PatternBreak>() },
+		{ 'F', make_shared<SetSpeed>() },
+		{ 'G', make_shared<SetGlobalVolume>() },
+		{ 'K', make_shared<KeyOff>() },
+		
+		{ '0', make_shared<Arpeggio>() },
+		{ '1', make_shared<PortamentoUp>() },
+		{ '2', make_shared<PortamentoDown>() },
+		{ '5', make_shared<VolumeSlideWithTonePortamento>() },
+		{ '6', make_shared<VolumeSlideWithVibrato>() },
+		{ 'A', make_shared<VolumeSlide>() },
+		{ 'H', make_shared<GlobalVolumeSlide>() },
+		{ 'P', make_shared<PanningSlide>() }
+	
+	}, E_tab = {
+		{ 0x1, make_shared<FinePortamentoUp>() },
+		{ 0x2, make_shared<FinePortamentoDown>() },
+		{ 0x4, make_shared<SetVibratoWaveform>() },
+		{ 0xA, make_shared<FineVolumeSlideUp>() },
+		{ 0xB, make_shared<FineVolumeSlideDown>() },
+		{ 0xC, make_shared<NoteCut>() },
+		{ 0xE, make_shared<PatternDelay>() }
+	};
+
+	if (E == 'E') {
+		auto fnd = E_tab.find(x);
+		if (fnd != E_tab.end())
+			return fnd->second;
+	} else {
+		auto fnd = tab.find(E);
+		if (fnd != tab.end())
+			return fnd->second;
+	}
+	return nullptr;
+}
+
+
+
 EFF_TICK0(TonePortamento) {
 	if (cell.note < 1 || cell.note > 96 || !out.sample)
 		return;
