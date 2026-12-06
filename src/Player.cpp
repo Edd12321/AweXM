@@ -284,7 +284,8 @@ void Player::advance() {
 			if (first_tick)
 				eff.get()->do_tick0(*this, state.cell, state, xx, x, y);
 			else eff.get()->do_rest(*this, state.cell, state, xx, x, y);
-		} else std::cerr << "Unimplemented effect " << (char)E << byte2hexstr(x)[1] << '\n';
+		} else if (!nice_mode)
+			std::cerr << "Unimplemented effect " << (char)E << byte2hexstr(x)[1] << '\n';
 	}
 	if (nice_mode && first_tick)
 		std::cerr << '\n';
