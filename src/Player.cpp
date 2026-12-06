@@ -118,10 +118,15 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 		double L = 0, R = 0;
 		for (size_t j = 0; j < chst.size(); ++j) {
 			auto &ch = chst[j];
-			if (!ch.active || !ch.sample)
+			if (!ch.active || !ch.sample) {
+				if (nice_mode && out[i].size() > 2)
+					out[i][j + 2] = 0;
 				continue;
+			}
 			if (ch.sample->get_data().empty()) {
 				ch.active = false;
+				if (nice_mode && out[i].size() > 2)
+					out[i][j + 2] = 0;
 				continue;
 			}
 			auto sample_end = ch.sample->get_sample_loop_start() + ch.sample->get_sample_loop_length();

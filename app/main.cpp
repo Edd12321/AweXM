@@ -38,9 +38,9 @@ deferrer<std::decay_t<F>> operator+(dummy, F &&f) {
 
 // miniaudio stuff
 struct MiniCtx {
-	AweXM::Player *p;
+	AweXM::Player *p = nullptr;
 	std::vector<std::vector<AweXM::sword>> buf;
-	double rate;
+	double rate = 48000;
 };
 
 void callback(ma_device *dev, void *out, [[maybe_unused]] const void *in, ma_uint32 fc) {
@@ -62,7 +62,7 @@ void callback(ma_device *dev, void *out, [[maybe_unused]] const void *in, ma_uin
 }
 //
 
-void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *win) {
+void main_gui(AweXM::Module &mod, AweXM::Player &p, const MiniCtx &ctx, GLFWwindow *win) {
 	//-------------------------------------------------------------------------------------------------------------
 	// bar
 	//-------------------------------------------------------------------------------------------------------------
@@ -117,10 +117,10 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 			std::vector<float> buf(ctx.buf.size(), 0.f);
 			for (std::size_t i = 0; i < ctx.buf.size(); ++i)
 				if (static_cast<std::size_t>(ch) + 2 < ctx.buf[i].size())
-					buf[i] = ctx.buf[i][ch + 2];
+					buf[i] = static_cast<float>(ctx.buf[i][ch + 2]) / INT16_MAX;
 			auto str = "##Wave" + std::to_string(ch);
 			ImGui::PlotLines(str.c_str(), buf.data(), static_cast<int>(buf.size()),
-			                 0, nullptr, FLT_MAX, FLT_MAX, ImVec2(w, h));
+			                 0, nullptr, -1, 1, ImVec2(w, h));
 			if (ch + 1 < chans)
 				ImGui::SameLine();
 		}
@@ -143,7 +143,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 				ImGui::TableNextRow();
 				if (i == cur_row) {
 					ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, IM_COL32(80, 120, 200, 140));
-					ImGui::SetScrollHereY(.5f);
+					ImGui::SetScrollHereY();
 				}
 				else ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, IM_COL32(255, 255, 255, 0));
 				for (int ch = 0; ch < chans; ++ch) {

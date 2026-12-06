@@ -31,7 +31,7 @@ Cool tracks I recommend testing this player with:
 - [Zalza - My Dirty Old Kamel](https://modarchive.org/index.php?request=view_by_moduleid&query=154017);
 - [Dualtrax - Orion Keygentune 2003](https://demozoo.org/music/395315/).
 
-Tracks that currently sound bad (effects not supported properly):
+Tracks that don't sound the best they could (effects not supported properly):
 - [Fearofdark - Rollin' Down The Street, In My Katamari](https://modarchive.org/index.php?request=view_by_moduleid&query=169549) (I think this is due to a lack of envelope/fade-out support. FoD tracks in general sustain notes too much, I ought to look into this soon);
 - [Zabutom - Final Blast](https://modarchive.org/index.php?request=view_by_moduleid&query=205574) (the bass sounds fine but there is no lead melody).
 
