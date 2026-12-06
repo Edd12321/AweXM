@@ -15,6 +15,8 @@
 #include <string>
 #include <stdexcept>
 #include <type_traits>
+#include <memory>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -31,9 +33,12 @@ using std::size_t;
 
 using std::array;
 using std::istream;
+using std::make_shared;
 using std::ostream;
 using std::pair;
+using std::shared_ptr;
 using std::string;
+using std::unordered_map;
 using std::vector;
 
 template<typename T>

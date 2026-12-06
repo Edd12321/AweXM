@@ -1,3 +1,4 @@
+#include "Effect.hpp"
 #include "Pattern.hpp"
 #include "Player.hpp"
 #include "util.hpp"
@@ -78,274 +79,6 @@ void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &ou
 					out.sample->get_finetune(),
 					m->get_linear());
 		}
-	}
-}
-
-void Player::process_cell_tick0_eff(const Pattern::Cell &cell, ChannelState &out, int E, byte xx, byte x, byte y) {
-	if (!cell.effect_type && !xx)
-		return;
-
-	switch (E) {
-	// cele care deja sunt facute in process_cell_rest
-	case '0': [[fallthrough]];
-	case 'A': [[fallthrough]];
-	case '1': [[fallthrough]];
-	case '2': [[fallthrough]];
-	case '6': [[fallthrough]];
-	case 'H':
-		break;
-
-	case '3':
-		/* Tone portamento (#1) */ {
-			if (cell.note < 1 || cell.note > 96 || !out.sample)
-				break;
-			out.target_period = note2period(
-				cell.note - 1 + out.sample->get_relative_note_number(),
-				out.sample->get_finetune(),
-				m->get_linear());
-		}
-		break;
-	case '4':
-		/* Vibrato (#1) */ {
-			if (out.vibrato_played) {
-				out.p_temp = 2 * y * wave[out.vibrato_wave](out.vibrato_idx);
-				out.vibrato_idx = (out.vibrato_idx + x) % 64;
-			}
-			if (cell.note >= 1 && cell.note <= 96)
-				out.vibrato_played = true;
-		}
-		break;
-	case '8':
-		/* Set panning */ {
-			out.panning = xx;
-		}
-		break;
-	case '9':
-		/* Sample offset */ {
-			out.sample_pos = 256 * xx;
-		}
-		break;
-	case 'B':
-		/* Position jump */ {
-			row_jump = pattern_break = true;
-			new_song_pos = xx;
-			row_jump_target = 0;
-		}
-		break;
-	case 'C':
-		/* Set volume */ {
-			out.volume = xx < 64 ? xx : 64;
-		}
-		break;
-	case 'D':
-		/* Pattern break */ {
-			pattern_break = true;
-			row_jump_target = x * 10 + y;
-		}
-		break;
-	case 'E':
-		switch (x) {
-		case 0x1:
-			/* Fine portamento up */ {
-				out.period -= 4 * y;
-			}
-			break;
-		case 0x2:
-			/* Fine portamento down */ {
-				out.period += 4 * y;
-			}
-			break;
-		case 0x4:
-			/* Set vibrato waveform */ {
-				out.vibrato_wave = y < 3 ? y : 3;
-			}
-			break;
-		case 0xA:
-			/* Fine volume slide up */ {
-				out.volume = std::min(64, out.volume + y);
-			}
-			break;
-		case 0xB:
-			/* Fine volume slide down */ {
-				out.volume = std::max(0, out.volume - y);
-			}
-			break;
-		case 0xC:
-			/* Note cut (#1) */ {
-				if (tick == y)
-					out.volume = 0;
-			}
-			break;
-		case 0xE:
-			/* Pattern delay */ {
-				repeat_row = y;
-			}
-			break;
-		default:
-			if (!nice_mode)
-				std::cerr << "Unimplemented E" << byte2hexstr(x)[1] << '\n';
-			break;
-		}
-		break;
-	case 'F':
-		/* Set speed */ {
-			if (xx == 0) {
-				if (!nice_mode)
-					std::cerr << "invalid F arg " << xx << '\n';
-				break;
-			}
-			if (xx <= 31)
-				tempo = xx;
-			else bpm = xx;
-		}
-		break;
-	case 'G':
-		/* Set global volume */ {
-			global_volume = xx < 64 ? xx : 64;
-		}
-		break;
-	case 'K':
-		/* Key off (#1) */ {
-			if (xx == tick)
-				out.active = false;
-		}
-		break;
-	default:
-		if (!nice_mode)
-			std::cerr << "Unknown effect " << static_cast<char>(E) << '\n';
-		break;
-	}
-}
-
-void Player::process_cell_rest_eff(const Pattern::Cell &cell, ChannelState &out, int E, byte xx, byte x, byte y) {
-	if (E == '0' && !cell.effect_type && !xx)
-		return;
-	switch (E) {
-	// cele care deja sunt facute in process_cell_tick0_eff
-	case '8': [[fallthrough]];
-	case '9': [[fallthrough]];
-	case 'B': [[fallthrough]];
-	case 'C': [[fallthrough]];
-	case 'D': [[fallthrough]];
-	case 'F': [[fallthrough]];
-	case 'G':
-		break;
-
-	case '0':
-		/* Arpeggio */ {
-			auto off = 0;
-			switch (tick % 3) {
-			case 0: break;
-			case 1: off = x; break;
-			case 2: off = y; break;
-			}
-			if (!out.sample)
-				break;
-			if (m->get_linear()) {
-				// p + p_temp = 7680 - 64*(n + off) - f/2
-				// p = 7680 - 64*n - f/2
-				// .: p_temp = -64*off
-				out.p_temp = -64 * off; 
-			} else {
-				// placeholder pana imi dau seama
-				out.period = note2period(
-					out.cell.note + off - 1 + out.sample->get_relative_note_number(),
-					out.sample->get_finetune(),
-					false);
-			}
-		}
-		break;
-	case '1':
-		/* Portamento up */ {
-			out.period -= 4 * xx;
-		}
-		break;
-	case '2':
-		/* Portamento down */ {
-			out.period += 4 * xx;
-		}
-		break;
-	case '3':
-		/* Tone portamento (#2) */ {
-			if (out.period > out.target_period)
-				out.period = std::max(out.target_period, out.period - 4 * xx);
-			else if (out.period < out.target_period)
-				out.period = std::min(out.target_period, out.period + 4 * xx);
-		}
-		break;
-	case '4':
-		/* Vibrato (#2) */ {
-			out.p_temp = 2 * y * wave[out.vibrato_wave](out.vibrato_idx);
-			out.vibrato_idx = (out.vibrato_idx + x) % 64;
-		}
-		break;
-	case '5':
-		/* Volume slide with tone portamento */ {
-			effmem_handle(out, 'A', xx, x, y);
-			process_cell_rest_eff(cell, out, 'A', xx, x, y);
-			process_cell_rest_eff(cell, out, '3', 00, 0, 0);
-		}
-		break;
-	case '6':
-		/* Volume slide with vibrato */ {
-			effmem_handle(out, 'A', xx, x, y);
-			process_cell_rest_eff(cell, out, 'A', xx, x, y);
-			process_cell_rest_eff(cell, out, '4', 00, 0, 0);
-		}
-		break;
-	case 'E':
-		switch (x) {
-		case 0x1: [[fallthrough]];
-		case 0x2: [[fallthrough]];
-		case 0x4: [[fallthrough]];
-		case 0xA: [[fallthrough]];
-		case 0xB:
-			break;
-		case 0xC:
-			/* Note cut (#2) */ {
-				if (tick == y)
-					out.volume = 0;
-			}
-			break;
-		}
-		break;
-	case 'A':
-		/* Volume slide */ {
-			int v = out.volume;
-			if (x)
-				v += x;
-			else v -= y;
-			out.volume = std::min(std::max(0, v), 64);
-		}
-		break;
-	case 'H':
-		/* Global volume slide */ {
-			int v = global_volume;
-			if (x)
-				v += x;
-			else v -= y;
-			global_volume = std::min(std::max(0, v), 64);
-		}
-		break;
-	case 'P':
-		/* Panning slide */ {
-			int p = out.panning;
-			if (x)
-				p += x;
-			else p -= y;
-			out.panning = std::max(0, p);
-		}
-		break;
-	case 'K':
-		/* Key off (#2) */ {
-			if (xx == tick)
-				out.active = false;
-			break;
-		}
-	default:
-		if (!nice_mode)
-			std::cerr << "Unknown effect " << static_cast<char>(E) <<'\n';
-		break;
 	}
 }
 
@@ -466,30 +199,30 @@ void Player::advance() {
 		//
 		byte V = state.cell.volume_column_byte, Vx = V & 0x0F;
 		if (V >= 0x10 && V <= 0x50 && first_tick)
-			process_cell_tick0_eff(state.cell, state, 'C', V - 0x10, 0, 0);
+			Effects::SetVolume().do_tick0(*this, state.cell, state, V - 0x10, 0, 0);
 		else switch (V & 0xF0) {
 		case 0x60:
 			/* (-x) Volume slide down */ {
 				if (!first_tick)
-					process_cell_rest_eff(state.cell, state, 'A', 0, 0, Vx);
+					Effects::VolumeSlide().do_rest(*this, state.cell, state, 0, 0, Vx);
 			}
 			break;
 		case 0x70:
 			/* (+x) Volume slide up */ {
 				if (!first_tick)
-					process_cell_rest_eff(state.cell, state, 'A', 0, Vx, 0);
+					Effects::VolumeSlide().do_rest(*this, state.cell, state, 0, Vx, 0);
 			}
 			break;
 		case 0x80:
 			/* (Dx) Fine volume slide down */ {
 				if (first_tick)
-					process_cell_tick0_eff(state.cell, state, 'E', 0, 0xB, Vx);
+					Effects::FineVolumeSlideDown().do_tick0(*this, state.cell, state, 0, 0xB, Vx);
 			}
 			break;
 		case 0x90:
 			/* (Ux) Fine volume slide up */ {
 				if (first_tick)
-					process_cell_tick0_eff(state.cell, state, 'E', 0, 0xA, Vx);
+					Effects::FineVolumeSlideUp().do_tick0(*this, state.cell, state, 0, 0xA, Vx);
 			}
 			break;
 		case 0xA0:
@@ -507,19 +240,19 @@ void Player::advance() {
 		case 0xC0:
 			/* (Px) Set panning position */ {
 				if (first_tick)
-					process_cell_tick0_eff(state.cell, state, '8', Vx * 0x10, 0, 0);
+					Effects::SetPanning().do_tick0(*this, state.cell, state, Vx * 0x10, 0, 0);
 			}
 			break;
 		case 0xD0:
 			/* (Lx) Panning slide left */ {
 				if (!first_tick)
-					process_cell_rest_eff(state.cell, state, 'P', 0, 0, Vx);
+					Effects::PanningSlide().do_rest(*this, state.cell, state, 0, 0, Vx);
 			}
 			break;
 		case 0xE0:
 			/* (Rx) Panning slide right */ {
 				if (!first_tick)
-					process_cell_rest_eff(state.cell, state, 'P', 0, Vx, 0);
+					Effects::PanningSlide().do_rest(*this, state.cell, state, 0, Vx, 0);
 			}
 			break;
 		case 0xF0:
@@ -527,8 +260,8 @@ void Player::advance() {
 				byte xx = Vx * 0x10, x = xx >> 4, y = xx & 0x0F;
 				effmem_handle(state, '3', xx, x, y);
 				if (first_tick)
-					process_cell_tick0_eff(state.cell, state, '3', xx, x, y);
-				else process_cell_rest_eff(state.cell, state, '3', xx, x, y);
+					Effects::TonePortamento().do_tick0(*this, state.cell, state, xx, x, y);
+				else Effects::TonePortamento().do_rest(*this, state.cell, state, xx, x, y);
 			}
 			break;
 		}
@@ -546,9 +279,12 @@ void Player::advance() {
 		byte xx = state.cell.effect_parameter;
 		byte x = xx >> 4, y = xx & 0x0F;
 		effmem_handle(state, E, xx, x, y);
-		if (first_tick)
-			process_cell_tick0_eff(state.cell, state, E, xx, x, y);
-		else process_cell_rest_eff(state.cell, state, E, xx, x, y);
+		auto eff = Effects::dispatch_eff(E, x);
+		if (eff) {
+			if (first_tick)
+				eff.get()->do_tick0(*this, state.cell, state, xx, x, y);
+			else eff.get()->do_rest(*this, state.cell, state, xx, x, y);
+		} else std::cerr << "Unimplemented effect " << (char)E << byte2hexstr(x)[1] << '\n';
 	}
 	if (nice_mode && first_tick)
 		std::cerr << '\n';

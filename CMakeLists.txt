@@ -171,6 +171,7 @@ add_executable(${MAIN_EXECUTABLE_NAME}
 target_sources(${MAIN_LIBRARY_NAME}
     PRIVATE
 		src/Bin.cpp
+		src/Effect.cpp
 		src/Instrument.cpp
 		src/Module.cpp
 		src/Pattern.cpp

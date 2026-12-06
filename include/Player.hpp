@@ -4,6 +4,16 @@
 #include "Pattern.hpp"
 #include "util.hpp"
 
+namespace AweXM::Effects {
+	class PositionJump;
+	class PatternBreak;
+	class NoteCut;
+	class PatternDelay;
+	class SetSpeed;
+	class SetGlobalVolume;
+	class GlobalVolumeSlide;
+}
+
 namespace AweXM {
 
 class Player {
@@ -28,7 +38,7 @@ private:
 	bool   row_jump{false};
 	byte   row_jump_target{};
 	byte   repeat_row{};
-
+public:
 	struct ChannelState {
 		// efect curent
 		Pattern::Cell cell;
@@ -48,6 +58,7 @@ private:
 		const Sample *sample = nullptr;
 		sbyte   loop_dir = +1;
 	};
+private:
 	vector<ChannelState> chst;
 public:
 	void load(const Module &md);
@@ -59,13 +70,25 @@ public:
 	[[nodiscard]] word get_row() const noexcept {
 		return row;
 	}
+	[[nodiscard]] size_t get_tick() const noexcept {
+		return tick;
+	}
+	[[nodiscard]] const Module *get_module() const noexcept {
+		return m;
+	}
+
+	friend class Effects::PositionJump;
+	friend class Effects::PatternBreak;
+	friend class Effects::NoteCut;
+	friend class Effects::PatternDelay;
+	friend class Effects::SetSpeed;
+	friend class Effects::SetGlobalVolume;
+	friend class Effects::GlobalVolumeSlide;
 
 	void play(size_t framecnt = 512, double rate = 48000, bool nice = false);
 	void render(vector<vector<sword>>&, size_t, double rate);
 	void advance();
 	void process_cell_tick0_init(const Pattern::Cell&, ChannelState&, bool portamento = false);
-	void process_cell_tick0_eff(const Pattern::Cell&, ChannelState&, int, byte, byte, byte);
-	void process_cell_rest_eff(const Pattern::Cell&, ChannelState&, int, byte, byte, byte);
 };
 
 }
