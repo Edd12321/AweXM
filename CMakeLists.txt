@@ -111,8 +111,19 @@ FetchContent_Declare(
 	GIT_SHALLOW    TRUE
     GIT_PROGRESS   ON
 )
+FetchContent_Declare(
+    stb
+	SYSTEM
+	GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG        master
+	GIT_SHALLOW    TRUE
+    GIT_PROGRESS   ON
+)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(glfw imgui miniaudio nfde)
+FetchContent_MakeAvailable(glfw imgui miniaudio nfde stb)
+
+add_library(stb_image INTERFACE)
+target_include_directories(stb_image SYSTEM INTERFACE ${stb_SOURCE_DIR})
 
 find_package(OpenGL REQUIRED)
 add_library(imgui_lib STATIC
@@ -168,6 +179,12 @@ add_library(${MAIN_LIBRARY_NAME} STATIC)
 add_executable(${MAIN_EXECUTABLE_NAME}
     app/main.cpp
 )
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/assets/logo.png" LOGO_HEX HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1, " LOGO_BYTES "${LOGO_HEX}")
+
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/logo_data.inc" "${LOGO_BYTES}")
+target_include_directories(${MAIN_EXECUTABLE_NAME} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
 target_sources(${MAIN_LIBRARY_NAME}
     PRIVATE
 		src/Bin.cpp
@@ -216,7 +233,8 @@ target_link_libraries(${MAIN_EXECUTABLE_NAME} PRIVATE
     ${MAIN_LIBRARY_NAME}
     imgui_lib
     miniaudio
-    nfd)
+    nfd
+    stb_image)
 if(APPLE)
     target_compile_definitions(${MAIN_EXECUTABLE_NAME} PRIVATE GL_SILENCE_DEPRECATION)
 endif()

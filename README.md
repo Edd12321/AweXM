@@ -21,6 +21,8 @@ To use GUI mode (WIP), issue:
 $ build/awexm_main gui
 ```
 
+I plan to extend the GUI mode to a full-on editor soon, so stay tuned for that.
+
 The following documents already-existing `ffplay` behaviour (I didn't code it myself): To change the visualisation between (custom duct-taped oscilloscope)/(DFT)/(stereo waves), use the w key. To quit, use the q key. To pause, use the spacebar. To skip, right-click or use the arrow keys. All of these key obviously only work if you have the `ffplay` window selected.
 
 Cool tracks I recommend testing this player with:
@@ -28,6 +30,9 @@ Cool tracks I recommend testing this player with:
 - [Kenet & Rez - Unreeeal Superhero 3](https://modarchive.org/index.php?request=view_by_moduleid&query=149252);
 - [Dubmood - Insert No Coins](https://modarchive.org/index.php?request=view_by_moduleid&query=182917);
 - [Dubmood - Track Tracking](https://demozoo.org/music/342096/);
+- [Fearofdark - Surfin' Down A Sine Wave](https://modarchive.org/index.php?request=view_by_moduleid&query=169104);
+- [Fearofdark - Influenza](https://modarchive.org/index.php?request=view_by_moduleid&query=168914);
+- [Fearofdark - Get A Brian Morans](https://modarchive.org/index.php?request=view_by_moduleid&query=168205);
 - [Zalza - My Dirty Old Kamel](https://modarchive.org/index.php?request=view_by_moduleid&query=154017);
 - [Dualtrax - Orion Keygentune 2003](https://demozoo.org/music/395315/).
 
@@ -36,10 +41,11 @@ Tracks that don't sound the best they could (effects not supported properly):
 - [Zabutom - Final Blast](https://modarchive.org/index.php?request=view_by_moduleid&query=205574) (the bass sounds fine but there is no lead melody).
 
 ## Libraries used
-- [Dear ImGui](https://github.com/ocornut/imgui) : `imgui.h`, `imgui_impl_glfw.h`, `imgui_impl_opengl3.h`;
-- OpenGL/[GLFW](https://github.com/glfw/glfw): `GLFW/glfw3.h`;
-- [Native File Dialog Extended](https://github.com/btzy/nativefiledialog-extended): `nfd.hpp`;
-- [miniaudio](https://github.com/mackron/miniaudio): `miniaudio.h`.
+- [Dear ImGui](https://github.com/ocornut/imgui) : `imgui.h v1.92.5`, `imgui_impl_glfw.h v1.92.5`, `imgui_impl_opengl3.h v1.92.5`;
+- OpenGL/[GLFW](https://github.com/glfw/glfw): `GLFW/glfw3.h 3.4`;
+- [Native File Dialog Extended](https://github.com/btzy/nativefiledialog-extended): `nfd.hpp v1.4.1`;
+- [miniaudio](https://github.com/mackron/miniaudio): `miniaudio.h 0.11.26`;
+- [stb](https://github.com/nothings/stb.git): `stb_image.h master`.
 
 <details>
 <summary>**Original template's README (Romanian language)**</summary>

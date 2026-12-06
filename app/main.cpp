@@ -1,5 +1,5 @@
-#include "util.hpp"
 #define MINIAUDIO_IMPLEMENTATION
+#define STB_IMAGE_IMPLEMENTATION
 
 #include <algorithm>
 #include <cstdlib>
@@ -17,10 +17,13 @@
 #include <imgui_impl_opengl3.h>
 #include <miniaudio.h>
 #include <nfd.hpp>
+#include <stb_image.h>
 
 #include "Effect.hpp"
 #include "Module.hpp"
 #include "Player.hpp"
+#include "logo.hpp"
+#include "util.hpp"
 
 // we are golang now boys
 template<typename F>
@@ -44,7 +47,6 @@ struct MiniCtx {
 	std::vector<std::vector<AweXM::sword>> buf;
 	double rate = 48000;
 	bool paused = false;
-	int sel = 0;
 	std::mutex mut;
 };
 
@@ -68,6 +70,11 @@ void callback(ma_device *dev, void *out, [[maybe_unused]] const void *in, ma_uin
 //
 
 void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *win) {
+	static int sel = 0;
+	static bool about_win = false;
+	static GLuint tex = 0;
+	static int w = 0, h = 0;
+
 	//-------------------------------------------------------------------------------------------------------------
 	// bar
 	//-------------------------------------------------------------------------------------------------------------
@@ -77,7 +84,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 		if (ImGui::BeginMenu("File")) {
 			defer { ImGui::EndMenu(); };
 
-			if (ImGui::MenuItem("New (TBD)")) {
+			if (ImGui::MenuItem("New (WIP)")) {
 			}
 			if (ImGui::MenuItem("Open")) {
 				NFD::UniquePath path;
@@ -99,6 +106,31 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 				glfwSetWindowShouldClose(win, GLFW_TRUE);
 			}
 		}
+		if (ImGui::MenuItem("About"))
+			about_win = true;
+		if (about_win) {
+			bool abt = ImGui::Begin("About", &about_win);
+			defer { ImGui::End(); };
+			if (abt) {
+				int c;
+				unsigned char *pix = stbi_load_from_memory(
+					AweXM::logo, static_cast<int>(AweXM::logo_len),
+					&w, &h, &c, 0);
+				if (pix == nullptr)
+					throw AweXM::gui_exception("Could not load logo");
+				defer { stbi_image_free(pix); };
+				if (!tex) {
+					glGenTextures(1, &tex);
+					glBindTexture(GL_TEXTURE_2D, tex);
+					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+					glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pix);
+				}
+				ImGui::Image((ImTextureID)(intptr_t)tex, ImVec2(static_cast<float>(w), static_cast<float>(h)));
+				ImGui::TextLink("https://github.com/Edd12321/AweXM");
+				ImGui::Text("%s", "v0.2");
+			}
+		}
 	}
 
 	if (mod.get_pattern_order_table().empty())
@@ -116,8 +148,8 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 	if (osc) {
 		ImVec2 avail = ImGui::GetContentRegionAvail();
 		float spc = ImGui::GetStyle().ItemSpacing.x * (static_cast<float>(chans) - 1);
-		float w = (avail.x - spc) / static_cast<float>(chans);
-		float h = avail.y;
+		float W = (avail.x - spc) / static_cast<float>(chans);
+		float H = avail.y;
 		for (int ch = 0; ch < chans; ++ch) {
 			std::vector<float> buf(ctx.buf.size(), 0.f);
 			for (std::size_t i = 0; i < ctx.buf.size(); ++i)
@@ -125,7 +157,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 					buf[i] = static_cast<float>(ctx.buf[i][ch + 2]) / INT16_MAX;
 			auto str = "##Wave" + std::to_string(ch + 1);
 			ImGui::PlotLines(str.c_str(), buf.data(), static_cast<int>(buf.size()),
-			                 0, nullptr, -1, 1, ImVec2(w, h));
+			                 0, nullptr, -1, 1, ImVec2(W, H));
 			if (ch + 1 < chans)
 				ImGui::SameLine();
 		}
@@ -174,8 +206,8 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 			ctx.paused = !ctx.paused;
 		}
 		if (!ctx.paused)
-			ctx.sel = order;
-		if (ImGui::SliderInt("Pattern", &ctx.sel, 0, static_cast<int>(ctx.p->get_module()->get_patterns().size() - 1))) {
+			sel = order;
+		if (ImGui::SliderInt("Pattern", &sel, 0, static_cast<int>(ctx.p->get_module()->get_patterns().size() - 1))) {
 			std::lock_guard<std::mutex> g(ctx.mut);
 			bool paused_old = ctx.paused;
 			ctx.paused = true;
@@ -183,7 +215,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 			p.make_nice();
 			AweXM::Pattern::Cell dummy1;
 			AweXM::Player::ChannelState dummy2;
-			AweXM::Effects::PositionJump().do_tick0(*ctx.p, dummy1, dummy2, ctx.sel, 0, 0);
+			AweXM::Effects::PositionJump().do_tick0(*ctx.p, dummy1, dummy2, sel, 0, 0);
 			ctx.paused = paused_old;
 		}
 	}
@@ -215,7 +247,6 @@ int main(int argc, char **argv) {
 				std::vector<std::vector<AweXM::sword>>(512, std::vector<AweXM::sword>(2 + nc)),
 				48000,
 				false,
-				0,
 				{}
 			};
 			ma_device_config devcfg  = ma_device_config_init(ma_device_type_playback);
@@ -272,9 +303,27 @@ int main(int argc, char **argv) {
 			std::cerr << "usage: " << argv[0] << ' ' << opts << " <file>\n";
 			return EXIT_SUCCESS; // EXIT_FAILURE;
 		}
+	} catch (const AweXM::parse_exception &err) {
+		std::cerr << "Program threw a parse exception with message what(): "
+		          << err.what() << '\n';
+		return EXIT_FAILURE;
+	} catch (const AweXM::decode_exception &err) {
+		std::cerr << "Program threw a decode exception with message what(): "
+		          << err.what() << '\n';
+		return EXIT_FAILURE;
+	} catch (const AweXM::audio_exception &err) {
+		std::cerr << "Program threw an audio exception with message what(): "
+		          << err.what() << '\n';
+	} catch (const AweXM::gui_exception &err) {
+		std::cerr << "Program threw a GUI exception with message what(): "
+		          << err.what() << '\n';
+		return EXIT_FAILURE;
 	} catch (const std::exception &err) {
-		std::cerr << "Program threw exception of type " << typeid(err).name()
+		std::cerr << "Program threw a runtime exception of type " << typeid(err).name()
 		          << " and message what(): " << err.what() << '\n';
+		return EXIT_FAILURE;
+	} catch (...) {
+		std::cerr << "Program threw a miscellaneous exception\n";
 		return EXIT_FAILURE;
 	}
 	return EXIT_SUCCESS;

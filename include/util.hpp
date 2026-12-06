@@ -91,6 +91,11 @@ public:
 	using exception::exception;
 };
 
+class gui_exception : public exception {
+public:
+	using exception::exception;
+};
+
 #define AWEXM_DRY_AVOIDER_DEF(oper, stream, C, before, after)                            \
 template<typename T, typename = typename std::enable_if<!is_collection<T>::value>::type> \
 void bin##oper(std::stream &s, T &dst, std::streamsize len = sizeof(T)) {                \
