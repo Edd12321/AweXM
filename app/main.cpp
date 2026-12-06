@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <mutex>
 #include <sstream>
 #include <typeinfo>
 #include <type_traits>
@@ -17,6 +18,7 @@
 #include <miniaudio.h>
 #include <nfd.hpp>
 
+#include "Effect.hpp"
 #include "Module.hpp"
 #include "Player.hpp"
 
@@ -41,16 +43,19 @@ struct MiniCtx {
 	AweXM::Player *p = nullptr;
 	std::vector<std::vector<AweXM::sword>> buf;
 	double rate = 48000;
+	bool paused = false;
+	int sel = 0;
+	std::mutex mut;
 };
 
 void callback(ma_device *dev, void *out, [[maybe_unused]] const void *in, ma_uint32 fc) {
 	auto *out16 = static_cast<int16_t*>(out);
 	auto ctx = static_cast<MiniCtx*>(dev->pUserData);
-
-	if (!ctx->p->get_module()) {
+	if (!ctx->p->get_module() || ctx->paused) {
 		std::fill_n(out16, fc * 2, 0);
 		return;
 	}
+	std::lock_guard<std::mutex> g(ctx->mut);
 	std::size_t nc = ctx->p->get_module()->get_number_of_channels();
 	if (ctx->buf.size() < fc || (!ctx->buf.empty() && ctx->buf[0].size() < 2 + nc))
 		ctx->buf = std::vector<std::vector<AweXM::sword>>(fc, std::vector<AweXM::sword>(2 + nc));
@@ -62,7 +67,7 @@ void callback(ma_device *dev, void *out, [[maybe_unused]] const void *in, ma_uin
 }
 //
 
-void main_gui(AweXM::Module &mod, AweXM::Player &p, const MiniCtx &ctx, GLFWwindow *win) {
+void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *win) {
 	//-------------------------------------------------------------------------------------------------------------
 	// bar
 	//-------------------------------------------------------------------------------------------------------------
@@ -118,7 +123,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, const MiniCtx &ctx, GLFWwind
 			for (std::size_t i = 0; i < ctx.buf.size(); ++i)
 				if (static_cast<std::size_t>(ch) + 2 < ctx.buf[i].size())
 					buf[i] = static_cast<float>(ctx.buf[i][ch + 2]) / INT16_MAX;
-			auto str = "##Wave" + std::to_string(ch);
+			auto str = "##Wave" + std::to_string(ch + 1);
 			ImGui::PlotLines(str.c_str(), buf.data(), static_cast<int>(buf.size()),
 			                 0, nullptr, -1, 1, ImVec2(w, h));
 			if (ch + 1 < chans)
@@ -136,7 +141,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, const MiniCtx &ctx, GLFWwind
 			defer { ImGui::EndTable(); };
 	
 			for (int ch = 0; ch < chans; ++ch)
-				ImGui::TableSetupColumn(("Channel #" + std::to_string(ch)).c_str());
+				ImGui::TableSetupColumn(("Channel #" + std::to_string(ch + 1)).c_str());
 			ImGui::TableHeadersRow();
 			int cur_row = p.get_row();
 			for (int i = 0; i < rows; ++i) {
@@ -154,6 +159,32 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, const MiniCtx &ctx, GLFWwind
 					ImGui::Text("%s", str.c_str());
 				}
 			}
+		}
+	}
+
+
+	//-------------------------------------------------------------------------------------------------------------
+	// play ctrl
+	//-------------------------------------------------------------------------------------------------------------
+	bool ct = ImGui::Begin("Player");
+	defer { ImGui::End(); };
+	if (ct) {
+		if (ImGui::Button("Play/Pause")) {
+			std::lock_guard<std::mutex> g(ctx.mut);
+			ctx.paused = !ctx.paused;
+		}
+		if (!ctx.paused)
+			ctx.sel = order;
+		if (ImGui::SliderInt("Pattern", &ctx.sel, 0, static_cast<int>(ctx.p->get_module()->get_patterns().size() - 1))) {
+			std::lock_guard<std::mutex> g(ctx.mut);
+			bool paused_old = ctx.paused;
+			ctx.paused = true;
+			p.load(*p.get_module());
+			p.make_nice();
+			AweXM::Pattern::Cell dummy1;
+			AweXM::Player::ChannelState dummy2;
+			AweXM::Effects::PositionJump().do_tick0(*ctx.p, dummy1, dummy2, ctx.sel, 0, 0);
+			ctx.paused = paused_old;
 		}
 	}
 }
@@ -182,7 +213,10 @@ int main(int argc, char **argv) {
 			MiniCtx ctx{
 				&p,
 				std::vector<std::vector<AweXM::sword>>(512, std::vector<AweXM::sword>(2 + nc)),
-				48000
+				48000,
+				false,
+				0,
+				{}
 			};
 			ma_device_config devcfg  = ma_device_config_init(ma_device_type_playback);
 			devcfg.playback.format   = ma_format_s16;
