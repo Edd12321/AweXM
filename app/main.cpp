@@ -53,11 +53,11 @@ struct MiniCtx {
 void callback(ma_device *dev, void *out, [[maybe_unused]] const void *in, ma_uint32 fc) {
 	auto *out16 = static_cast<int16_t*>(out);
 	auto ctx = static_cast<MiniCtx*>(dev->pUserData);
+	std::lock_guard<std::mutex> g(ctx->mut);
 	if (!ctx->p->get_module() || ctx->paused) {
 		std::fill_n(out16, fc * 2, 0);
 		return;
 	}
-	std::lock_guard<std::mutex> g(ctx->mut);
 	std::size_t nc = ctx->p->get_module()->get_number_of_channels();
 	if (ctx->buf.size() < fc || (!ctx->buf.empty() && ctx->buf[0].size() < 2 + nc))
 		ctx->buf = std::vector<std::vector<AweXM::sword>>(fc, std::vector<AweXM::sword>(2 + nc));
@@ -140,6 +140,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 	const auto &pat = mod.get_patterns()[order].get_table();
 	auto chans = static_cast<int>(pat.empty() ? 0 : pat[0].size());
 	auto rows = static_cast<int>(pat.size());
+	
 	//-------------------------------------------------------------------------------------------------------------
 	// waves
 	//-------------------------------------------------------------------------------------------------------------
@@ -150,6 +151,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 		float spc = ImGui::GetStyle().ItemSpacing.x * (static_cast<float>(chans) - 1);
 		float W = (avail.x - spc) / static_cast<float>(chans);
 		float H = avail.y;
+		std::lock_guard<std::mutex> g(ctx.mut);
 		for (int ch = 0; ch < chans; ++ch) {
 			std::vector<float> buf(ctx.buf.size(), 0.f);
 			for (std::size_t i = 0; i < ctx.buf.size(); ++i)
@@ -169,20 +171,36 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 	bool pv = ImGui::Begin("Pattern View");
 	defer { ImGui::End(); };		
 	if (pv) {
-		if (ImGui::BeginTable("Current Pattern", chans, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+		// C * 13 * (fh / fw) + (C + 1) + sX + (2 * C * pad) = W
+		// fh = (W - C - sX - 1 - 2 * C * pad) / (13 * (fh / fw) * C);
+		ImGui::PushFont(nullptr, 13.f);
+		float fhfw = ImGui::CalcTextSize("0").x / 13.f;
+		ImGui::PopFont();
+
+		auto chn = static_cast<float>(chans);
+		const auto &style = ImGui::GetStyle();
+		ImVec2 avail = ImGui::GetContentRegionAvail();
+		float fonth = std::max(13.f, (avail.x - chn - style.ScrollbarSize - 1 - 2 * chn * style.CellPadding.x) / (13 * fhfw * chn));
+
+		if (ImGui::BeginTable("Current Pattern", chans, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg
+		                                              | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY)) {
 			defer { ImGui::EndTable(); };
-	
+
 			for (int ch = 0; ch < chans; ++ch)
-				ImGui::TableSetupColumn(("Channel #" + std::to_string(ch + 1)).c_str());
+				ImGui::TableSetupColumn(("Channel #" + std::to_string(ch + 1)).c_str(), ImGuiTableColumnFlags_WidthFixed);
+			ImGui::TableSetupScrollFreeze(0, 1);
 			ImGui::TableHeadersRow();
 			int cur_row = p.get_row();
 			for (int i = 0; i < rows; ++i) {
 				ImGui::TableNextRow();
 				if (i == cur_row) {
 					ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, IM_COL32(80, 120, 200, 140));
-					ImGui::SetScrollHereY();
+					if (!ctx.paused)
+						ImGui::SetScrollHereY();
 				}
 				else ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, IM_COL32(255, 255, 255, 0));
+				ImGui::PushFont(nullptr, fonth);
+				defer { ImGui::PopFont(); };
 				for (int ch = 0; ch < chans; ++ch) {
 					ImGui::TableSetColumnIndex(ch);
 					std::stringstream ss;
@@ -191,6 +209,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 					ImGui::Text("%s", str.c_str());
 				}
 			}
+			ImGui::TableNextRow(0, static_cast<float>(rows) * fonth);
 		}
 	}
 
@@ -207,7 +226,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 		}
 		if (!ctx.paused)
 			sel = order;
-		if (ImGui::SliderInt("Pattern", &sel, 0, static_cast<int>(ctx.p->get_module()->get_patterns().size() - 1))) {
+		if (ImGui::SliderInt("Pattern", &sel, 0, static_cast<int>(p.get_module()->get_patterns().size() - 1))) {
 			std::lock_guard<std::mutex> g(ctx.mut);
 			bool paused_old = ctx.paused;
 			ctx.paused = true;
@@ -246,7 +265,7 @@ int main(int argc, char **argv) {
 				&p,
 				std::vector<std::vector<AweXM::sword>>(512, std::vector<AweXM::sword>(2 + nc)),
 				48000,
-				false,
+				true,
 				{}
 			};
 			ma_device_config devcfg  = ma_device_config_init(ma_device_type_playback);
