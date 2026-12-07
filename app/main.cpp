@@ -227,7 +227,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 	//-------------------------------------------------------------------------------------------------------------
 	// play ctrl
 	//-------------------------------------------------------------------------------------------------------------
-	auto mod_name = p.get_module()->get_module_name();
+	auto mod_name = p.get_module()->get_module_name() + "###PlayCtrl";
 	bool ct = ImGui::Begin(mod_name.c_str());
 	defer { ImGui::End(); };
 	if (ct) {
@@ -358,9 +358,6 @@ int main(int argc, char **argv) {
 	} catch (const std::exception &err) {
 		std::cerr << "Program threw a runtime exception of type " << typeid(err).name()
 		          << " and message what(): " << err.what() << '\n';
-		return EXIT_FAILURE;
-	} catch (...) {
-		std::cerr << "Program threw a miscellaneous exception\n";
 		return EXIT_FAILURE;
 	}
 	return EXIT_SUCCESS;

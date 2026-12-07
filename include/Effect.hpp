@@ -6,23 +6,28 @@
 
 namespace AweXM::Effects {
 
+//
+//
+// efecte normale
+//
+//
 class Effect {
 private:
 public:
 	virtual void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0; 
 	virtual void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0;
-	[[nodiscard]] virtual shared_ptr<Effect> clone() const = 0;
+	[[nodiscard]] virtual unique_ptr<Effect> clone() const = 0;
 	virtual ~Effect() = default;
 };
 
-#define AWEXM_DECL_EFF_B(Base, Name) \
-	class Name : public Base { \
-	public: \
+#define AWEXM_DECL_EFF_B(Base, Name)                                                              \
+	class Name : public Base {                                                                    \
+	public:                                                                                       \
 		void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override; \
-		void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override; \
-		[[maybe_unused]] shared_ptr<Effect> clone() const override { \
-			return make_shared<Name>(*this); \
-		} \
+		void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override;  \
+		[[maybe_unused]] unique_ptr<Effect> clone() const override {                              \
+			return make_unique<Name>(*this);                                                      \
+		}                                                                                         \
 	};
 
 #define AWEXM_DECL_EFF(Name) AWEXM_DECL_EFF_B(Effect, Name)
@@ -58,6 +63,30 @@ AWEXM_DECL_EFF(GlobalVolumeSlide)
 AWEXM_DECL_EFF(PanningSlide)
 
 shared_ptr<Effect> dispatch_eff(int, byte);
+
+//
+//
+// efecte coloana volum
+//
+//
+namespace Vol {
+
+class V_Effect : public ::AweXM::Effects::Effect {};
+AWEXM_DECL_EFF_B(V_Effect, SetVolume)
+AWEXM_DECL_EFF_B(V_Effect, VolumeSlideDown)
+AWEXM_DECL_EFF_B(V_Effect, VolumeSlideUp)
+AWEXM_DECL_EFF_B(V_Effect, FineVolumeSlideDown)
+AWEXM_DECL_EFF_B(V_Effect, FineVolumeSlideUp)
+AWEXM_DECL_EFF_B(V_Effect, SetVibratoSpeed)
+AWEXM_DECL_EFF_B(V_Effect, Vibrato)
+AWEXM_DECL_EFF_B(V_Effect, SetPanningPosition)
+AWEXM_DECL_EFF_B(V_Effect, PanningSlideLeft)
+AWEXM_DECL_EFF_B(V_Effect, PanningSlideRight)
+AWEXM_DECL_EFF_B(V_Effect, TonePortamento)
+
+shared_ptr<Effect> dispatch_eff(int, byte);
+
+}
 
 }
 

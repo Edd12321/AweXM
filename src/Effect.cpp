@@ -17,6 +17,11 @@
 using namespace AweXM::Effects;
 namespace AweXM {
 
+//
+//
+// efecte normale
+//
+//
 shared_ptr<Effect> Effects::dispatch_eff(int E, byte x) {
 	static const unordered_map<int, shared_ptr<Effect>> tab = {
 		{ '3', make_shared<TonePortamento>() },
@@ -238,5 +243,11 @@ EFF_REST(PanningSlide) {
 	else P -= y;
 	out.panning = std::max(std::min(0, P), 64);
 }
+
+//
+//
+// efecte coloana volum
+//
+//
 
 }

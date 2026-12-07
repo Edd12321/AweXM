@@ -12,20 +12,21 @@ It currently supports basic playback via `ffmpeg` and `ffplay`, and some modules
 
 To play an .xm file in CLI mode, issue:
 
-```
-$ assets/play.sh <path to xm file>
+```sh
+assets/play.sh /path/to/xm/file
 ```
 
+The following documents already-existing `ffplay` behaviour (I didn't code it myself): To change the visualisation between (custom duct-taped oscilloscope)/(DFT)/(stereo waves), use the w key. To quit, use the q key. To pause, use the spacebar. To skip, right-click or use the arrow keys. All of these key obviously only work if you have the `ffplay` window selected.
+
 To use GUI mode (WIP), issue:
-```
-$ build/awexm_main gui
+
+```sh
+build/awexm_main gui
 ```
 
 ![AweXM v0.2](assets/screen1.png)
 
 I plan to extend the GUI mode to a full-on editor soon, so stay tuned for that.
-
-The following documents already-existing `ffplay` behaviour (I didn't code it myself): To change the visualisation between (custom duct-taped oscilloscope)/(DFT)/(stereo waves), use the w key. To quit, use the q key. To pause, use the spacebar. To skip, right-click or use the arrow keys. All of these key obviously only work if you have the `ffplay` window selected.
 
 Cool tracks I recommend testing this player with:
 - Drozerix vs LHS [#1](https://modarchive.org/index.php?request=view_by_moduleid&query=176125) and [#2](https://modarchive.org/index.php?request=view_by_moduleid&query=174244);
