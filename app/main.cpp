@@ -25,6 +25,9 @@
 #include "logo.hpp"
 #include "util.hpp"
 
+#undef min
+#undef max
+
 // we are golang now boys
 template<typename F>
 struct deferrer {
