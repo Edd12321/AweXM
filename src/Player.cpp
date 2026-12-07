@@ -46,39 +46,42 @@ void Player::effmem_handle(ChannelState &out, int E, byte &xx, byte &x, byte &y)
 }
 
 void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &out, bool portamento) {
-	if (cell.instrument)
+	if (cell.instrument && !portamento)
 		out.cell.instrument = cell.instrument;
 	if (cell.note == 97)
 		out.active = false;
 	if (1 <= cell.note && cell.note <= 96) {
 		out.cell.note = cell.note;
 
-		if (portamento)
-			return;
+		if (!portamento) {
+			out.vibrato_played =  false;
+			out.sample         =  nullptr;
+			out.loop_dir       = +1;
+			out.sample_pos     =  0;
+			out.p_temp         =  0;
+	
+			const auto &I = m->get_instruments();
+			if (out.cell.instrument && out.cell.instrument <= I.size()) {
+				const auto &S = I[out.cell.instrument - 1].get_samples();
+				auto s_idx = I[out.cell.instrument - 1].get_sample_keymap_assignments()[cell.note - 1];
 
-		out.vibrato_played =  false;
-		out.sample         =  nullptr;
-		out.loop_dir       = +1;
-		out.sample_pos     =  0;
-		out.p_temp         =  0;
+				if (s_idx >= S.size())
+					s_idx = 0;
 
-		const auto &I = m->get_instruments();
-		if (out.cell.instrument && out.cell.instrument <= I.size()) {
-			const auto &S = I[out.cell.instrument - 1].get_samples();
-			auto s_idx = I[out.cell.instrument - 1].get_sample_keymap_assignments()[cell.note - 1];
-
-			if (s_idx >= S.size())
-				s_idx = 0;
-
-			out.active  = true;
-			out.sample  = &S[s_idx];
-			out.volume  = out.sample->get_volume();
-			out.panning = out.sample->get_panning();
-			out.period  = note2period(
-					cell.note - 1 + out.sample->get_relative_note_number(),
-					out.sample->get_finetune(),
-					m->get_linear());
+				out.sample  = &S[s_idx];
+				out.volume  = out.sample->get_volume();
+				out.panning = out.sample->get_panning();
+				out.period  = note2period(
+						cell.note - 1 + out.sample->get_relative_note_number(),
+						out.sample->get_finetune(),
+						m->get_linear());
+			}
 		}
+	}
+	if (cell.instrument && out.sample) {
+		out.volume = out.sample->get_volume();
+		out.panning = out.sample->get_panning();
+		out.active = true;
 	}
 }
 

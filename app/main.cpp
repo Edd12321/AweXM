@@ -95,6 +95,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 				nfdresult_t result = NFD::OpenDialog(path, item, 1);
 				if (result == NFD_OKAY) {
 					try {
+						std::lock_guard<std::mutex> g(ctx.mut);
 						mod = AweXM::Module(path.get());
 						p.load(mod);
 						p.make_nice();
@@ -161,8 +162,14 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 				if (static_cast<std::size_t>(ch) + 2 < ctx.buf[i].size())
 					buf[i] = static_cast<float>(ctx.buf[i][ch + 2]) / INT16_MAX;
 			auto str = "##Wave" + std::to_string(ch + 1);
+			auto const &I = p.get_module()->get_instruments();
+			std::string instrument;
+			if (p.get_row() < pat.size()
+			&&  static_cast<size_t>(ch) < pat[p.get_row()].size()
+			&&  pat[p.get_row()][ch].instrument < I.size()) // ugly if
+				instrument = I[pat[p.get_row()][ch].instrument].get_name();
 			ImGui::PlotLines(str.c_str(), buf.data(), static_cast<int>(buf.size()),
-			                 0, nullptr, -1, 1, ImVec2(W, H));
+			                 0, instrument.c_str(), -1, 1, ImVec2(W, H));
 			if (ch + 1 < chans)
 				ImGui::SameLine();
 		}
@@ -220,12 +227,22 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 	//-------------------------------------------------------------------------------------------------------------
 	// play ctrl
 	//-------------------------------------------------------------------------------------------------------------
-	bool ct = ImGui::Begin("Player");
+	auto mod_name = p.get_module()->get_module_name();
+	bool ct = ImGui::Begin(mod_name.c_str());
 	defer { ImGui::End(); };
 	if (ct) {
 		if (ImGui::Button("Play/Pause")) {
 			std::lock_guard<std::mutex> g(ctx.mut);
 			ctx.paused = !ctx.paused;
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Reset")) {
+			std::lock_guard<std::mutex> g(ctx.mut);
+			bool paused_old = ctx.paused;
+			ctx.paused = true;
+			p.load(*p.get_module());
+			p.make_nice();
+			ctx.paused = paused_old;
 		}
 		if (!ctx.paused)
 			sel = order;
@@ -233,8 +250,6 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 			std::lock_guard<std::mutex> g(ctx.mut);
 			bool paused_old = ctx.paused;
 			ctx.paused = true;
-			p.load(*p.get_module());
-			p.make_nice();
 			AweXM::Pattern::Cell dummy1;
 			AweXM::Player::ChannelState dummy2;
 			AweXM::Effects::PositionJump().do_tick0(*ctx.p, dummy1, dummy2, sel, 0, 0);
