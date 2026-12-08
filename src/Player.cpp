@@ -212,7 +212,7 @@ void Player::advance() {
 			ptr->run(*this, state.cell, state, V, Vx);
 			if (!nice_mode)
 				std::cerr << "Detected volume column effect ("
-			              << volumecol2str(V) << ", " << *ptr << '\n';
+			              << volumecol2str(V) << ", " << *ptr << ")\n";
 		} else if (!nice_mode)
 			std::cerr << "Bad voleffect " << byte2hexstr(V) << '\n';
 

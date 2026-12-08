@@ -4,6 +4,7 @@ die () {
 	exit 1
 }
 
+[ "$#" -eq 1 ] || die expected module filename.
 command -v ffmpeg > /dev/null || die please install ffmpeg.
 command -v ffplay > /dev/null || die please install ffplay.
 
@@ -21,12 +22,26 @@ case "$opt" in
 		;;
 esac
 
-[ "$#" -eq 1 ] || die expected module filename.
+read -p "(N)ice mode or (R)aw mode? " opt
+case "$opt" in
+	N|n)
+		;;
+	R|r)
+		;;
+	*)
+		exit 1
+		;;
+esac
+
 P="$(dirname "$(realpath "$(which "$0")")")"
 export PATH="$P:$P/..:$P/build:$P/../build:$PATH"
 [ -f "$1" ] || die "$1": no such file or directory.
 
-awexm_main dump "$1" > /dev/null && {
+if awexm_main dump "$1" > /dev/null; then
+	if [ "$opt" = R ] || [ "$opt" = r ]; then
+		awexm_main piperaw "$1" | ffplay -f s16le -ar 48000 -ch_layout stereo -i pipe:0 -autoexit
+		exit
+	fi
 	awexm_main pipenice "$1" | {
 		read n
 		T="$((n + 2))"
@@ -46,5 +61,4 @@ awexm_main dump "$1" > /dev/null && {
 			-c:v rawvideo -pix_fmt yuv420p \
 			-c:a pcm_s16le -f nut - | ffplay >/dev/null 2>/dev/null -autoexit -i pipe:0 -x 960 -y 540
 	}
-}
-
+fi
