@@ -149,7 +149,7 @@ std::ostream &operator<<(std::ostream&, VolumeEffect const&);
     };
 
 //                Name                 f         g  h     Mem      Dispatch   Ticks
-AWEXM_DECL_VOLEFF(SetVolume,           V-0x10,   0,  0,     0,      'C',  0,  1,0)
+AWEXM_DECL_VOLEFF(SetVolume,           V-0x10,   0,  0,     0 ,     'C',  0,  1,0)
 AWEXM_DECL_VOLEFF(VolumeSlideDown,     0,        0, Vx,     0 ,     'A',  0,  0,1)
 AWEXM_DECL_VOLEFF(VolumeSlideUp,       0,       Vx,  0,     0 ,     'A',  0,  0,1)
 AWEXM_DECL_VOLEFF(FineVolumeSlideDown, 0,      0xB, Vx,     0 ,     'E',0xB,  1,0)

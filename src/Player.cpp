@@ -205,15 +205,15 @@ void Player::advance() {
 		//
 		// efecte #1 (vol)
 		//
-		byte V  = state.cell.volume_column_byte, Vx = V & 0x0F;
+		byte V = state.cell.volume_column_byte, Vx = V & 0x0F;
 		auto voleff = Effects::Vol::dispatch_voleff(V);
 		if (voleff) {
 			auto ptr = voleff.get();
 			ptr->run(*this, state.cell, state, V, Vx);
-			if (!nice_mode)
+			if (!nice_mode && Vx > 0x50)
 				std::cerr << "Detected volume column effect ("
 			              << volumecol2str(V) << ", " << *ptr << ")\n";
-		} else if (!nice_mode)
+		} else if (!nice_mode && V)
 			std::cerr << "Bad voleffect " << byte2hexstr(V) << '\n';
 
 		//
