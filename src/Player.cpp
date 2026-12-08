@@ -207,11 +207,9 @@ void Player::advance() {
 		//
 		byte V  = state.cell.volume_column_byte, Vx = V & 0x0F;
 		auto voleff = Effects::Vol::dispatch_voleff(V);
-		if (voleff) {
-			if (first_tick)
-				voleff.get()->do_tick0(*this, state.cell, state, V, Vx);
-			else voleff.get()->do_rest(*this, state.cell, state, V, Vx);
-		} else if (!nice_mode)
+		if (voleff)
+			voleff.get()->run(*this, state.cell, state, V, Vx);
+		else if (!nice_mode)
 			std::cerr << "Bad voleffect " << byte2hexstr(V) << '\n';
 
 		//
@@ -227,11 +225,15 @@ void Player::advance() {
 		byte xx = state.cell.effect_parameter;
 		byte x = xx >> 4, y = xx & 0x0F;
 		effmem_handle(state, E, xx, x, y);
-		auto eff = Effects::dispatch_eff(E, x);
-		if (eff) {
-			if (first_tick)
-				eff.get()->do_tick0(*this, state.cell, state, xx, x, y);
-			else eff.get()->do_rest(*this, state.cell, state, xx, x, y);
+		effs[i] = Effects::dispatch_eff(E, x);
+		if (effs[i]) {
+			auto ptr = effs[i].get();
+			ptr->run(*this, state.cell, state, xx, x, y);
+
+			auto try_E = dynamic_cast<const Effects::E_Effect*>(ptr);
+			if (try_E && !nice_mode)
+				std::cerr << "Detected E-effect (E" << *try_E->clone() << ")\n";
+
 		} else if (!nice_mode)
 			std::cerr << "Unimplemented effect " << (char)E << byte2hexstr(x)[1] << '\n';
 	}

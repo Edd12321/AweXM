@@ -16,8 +16,17 @@ private:
 public:
 	virtual void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0; 
 	virtual void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0;
+	void run(Player& p, Pattern::Cell& cell, Player::ChannelState& out, byte xx, byte x, byte y) {
+		if (p.is_first_tick()) do_tick0(p, cell, out, xx, x, y);
+		else do_rest(p, cell, out, xx, x, y);
+	}
 	[[nodiscard]] virtual unique_ptr<Effect> clone() const = 0;
+	virtual void display(std::ostream &os) const = 0;
 	virtual ~Effect() = default;
+	friend std::ostream &operator<<(std::ostream &out, const Effect &eff) {
+		eff.display(out);
+		return out;
+	}
 };
 
 #define AWEXM_DECL_EFF_B(Base, Name)                                                              \
@@ -27,6 +36,9 @@ public:
         void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override;  \
         [[maybe_unused]] unique_ptr<Effect> clone() const override {                              \
             return make_unique<Name>(*this);                                                      \
+        }                                                                                         \
+        void display(std::ostream &out) const override {                                          \
+            out << #Name;                                                                         \
         }                                                                                         \
     };
 
@@ -87,27 +99,25 @@ protected:
 	const bool t1, t2;
 	
 	void effmem(Player::ChannelState &out, byte Vx) {
-		if (mem) {
-			xx_ = Vx * 0x10, x_ = xx_ >> 4, y_ = xx_ & 0x0F;
-			Player::effmem_handle(out, mem, xx_, x_, y_);
-		}
+		if (mem) { xx_ = Vx * 0x10, x_ = xx_ >> 4, y_ = xx_ & 0x0F;
+		           Player::effmem_handle(out, mem, xx_, x_, y_); }
 	}
 public:
 	VolumeEffect() = delete;
 	VolumeEffect(char mem, shared_ptr<Effect> e, bool t1, bool t2)
 			: mem(mem), e(std::move(e)), xx_(), x_(), y_(), t1(t1), t2(t2) {
 	}
+	void run(Player &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
+		if (p.is_first_tick()) do_tick0(p, cell, out, V, Vx);
+		else do_rest(p, cell, out, V, Vx);
+	}
 	void do_tick0(Player& p, Pattern::Cell& cell, Player::ChannelState& out, byte V, byte Vx) {
-		if (t1) {
-			effmem(out, Vx);
-			e->do_tick0(p, cell, out, f(V, Vx, xx_, x_, y_), g(V, Vx, xx_, x_, y_), h(V, Vx, xx_, x_, y_));
-		}
+		if (t1) { effmem(out, Vx);
+			      e->do_tick0(p, cell, out, f(V, Vx, xx_, x_, y_), g(V, Vx, xx_, x_, y_), h(V, Vx, xx_, x_, y_)); }
 	}
 	void do_rest(Player& p, Pattern::Cell& cell, Player::ChannelState& out, byte V, byte Vx) {
-		if (t2) {
-			effmem(out, Vx);
-			e->do_rest(p, cell, out, f(V, Vx, xx_, x_, y_), g(V, Vx, xx_, x_, y_), h(V, Vx, xx_, x_, y_));
-		}
+		if (t2) { effmem(out, Vx);
+		          e->do_rest(p, cell, out, f(V, Vx, xx_, x_, y_), g(V, Vx, xx_, x_, y_), h(V, Vx, xx_, x_, y_)); }
 	}
 
 	virtual ~VolumeEffect() = default;

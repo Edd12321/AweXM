@@ -12,6 +12,7 @@ namespace AweXM::Effects {
 	class SetSpeed;
 	class SetGlobalVolume;
 	class GlobalVolumeSlide;
+	class Effect;
 }
 
 namespace AweXM {
@@ -38,6 +39,9 @@ private:
 	bool   row_jump{false};
 	byte   row_jump_target{};
 	byte   repeat_row{};
+
+	// for homework #2
+	array<shared_ptr<Effects::Effect>, 64> effs{};
 public:
 	struct ChannelState {
 		// efect curent
@@ -75,6 +79,9 @@ public:
 	}
 	[[nodiscard]] const Module *get_module() const noexcept {
 		return m;
+	}
+	[[nodiscard]] bool is_first_tick() const noexcept {
+		return first_tick;
 	}
 	void make_nice() noexcept {
 		nice_mode = true;
