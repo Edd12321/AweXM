@@ -57,6 +57,26 @@ struct MiniCtx {
 	std::mutex mut;
 };
 
+void bg() {
+	ImGuiViewport *viewport = ImGui::GetMainViewport();
+	ImDrawList *list = ImGui::GetBackgroundDrawList();
+	float w = viewport->Size.x;
+	float h = viewport->Size.y;
+	float xS = viewport->Pos.x;
+	float yS = viewport->Pos.y;
+	static const ImU32 gri1 = IM_COL32(11, 11, 11, 255);
+	static const ImU32 gri2 = IM_COL32(90, 90, 90, 255);
+	const auto len = 7;
+
+	list->AddRectFilled(ImVec2(xS, yS), ImVec2(xS + w, yS + h), gri2);
+	for (int o = 0; o < static_cast<int>(h + w); o += len) {
+		auto O = static_cast<float>(o);
+		list->AddLine(ImVec2(xS, yS + O),
+		              ImVec2(xS + O, yS),
+		              gri1, 3);
+	}
+}
+
 void callback(ma_device *dev, void *out, [[maybe_unused]] const void *in, ma_uint32 fc) {
 	auto *out16 = static_cast<int16_t*>(out);
 	auto ctx = static_cast<MiniCtx*>(dev->pUserData);
@@ -82,6 +102,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 	static GLuint tex = 0;
 	static int w = 0, h = 0;
 
+	bg();
 	//-------------------------------------------------------------------------------------------------------------
 	// bar
 	//-------------------------------------------------------------------------------------------------------------
