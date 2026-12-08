@@ -205,74 +205,14 @@ void Player::advance() {
 		//
 		// efecte #1 (vol)
 		//
-		byte V = state.cell.volume_column_byte, Vx = V & 0x0F;
-		if (V >= 0x10 && V <= 0x50 && first_tick)
-			Effects::SetVolume().do_tick0(*this, state.cell, state, V - 0x10, 0, 0);
-		else switch (V & 0xF0) {
-		case 0x60:
-			/* (-x) Volume slide down */ {
-				if (!first_tick)
-					Effects::VolumeSlide().do_rest(*this, state.cell, state, 0, 0, Vx);
-			}
-			break;
-		case 0x70:
-			/* (+x) Volume slide up */ {
-				if (!first_tick)
-					Effects::VolumeSlide().do_rest(*this, state.cell, state, 0, Vx, 0);
-			}
-			break;
-		case 0x80:
-			/* (Dx) Fine volume slide down */ {
-				if (first_tick)
-					Effects::FineVolumeSlideDown().do_tick0(*this, state.cell, state, 0, 0xB, Vx);
-			}
-			break;
-		case 0x90:
-			/* (Ux) Fine volume slide up */ {
-				if (first_tick)
-					Effects::FineVolumeSlideUp().do_tick0(*this, state.cell, state, 0, 0xA, Vx);
-			}
-			break;
-		case 0xA0:
-			/* (Sx) Set vibrato speed */ {
-				byte xx = Vx * 0x10, x = xx >> 4, y = xx & 0x0F;
-				if (first_tick)
-					effmem_handle(state, '4', xx, x, y);
-			}
-			break;
-		case 0xB0:
-			/* (Vx) Vibrato */
-			if (!nice_mode)
-				std::cerr << "Unimplemented Vx\n";
-			break;
-		case 0xC0:
-			/* (Px) Set panning position */ {
-				if (first_tick)
-					Effects::SetPanning().do_tick0(*this, state.cell, state, Vx * 0x10, 0, 0);
-			}
-			break;
-		case 0xD0:
-			/* (Lx) Panning slide left */ {
-				if (!first_tick)
-					Effects::PanningSlide().do_rest(*this, state.cell, state, 0, 0, Vx);
-			}
-			break;
-		case 0xE0:
-			/* (Rx) Panning slide right */ {
-				if (!first_tick)
-					Effects::PanningSlide().do_rest(*this, state.cell, state, 0, Vx, 0);
-			}
-			break;
-		case 0xF0:
-			/* (Mx) Tone portamento */ {
-				byte xx = Vx * 0x10, x = xx >> 4, y = xx & 0x0F;
-				effmem_handle(state, '3', xx, x, y);
-				if (first_tick)
-					Effects::TonePortamento().do_tick0(*this, state.cell, state, xx, x, y);
-				else Effects::TonePortamento().do_rest(*this, state.cell, state, xx, x, y);
-			}
-			break;
-		}
+		byte V  = state.cell.volume_column_byte, Vx = V & 0x0F;
+		auto voleff = Effects::Vol::dispatch_voleff(V);
+		if (voleff) {
+			if (first_tick)
+				voleff.get()->do_tick0(*this, state.cell, state, V, Vx);
+			else voleff.get()->do_rest(*this, state.cell, state, V, Vx);
+		} else if (!nice_mode)
+			std::cerr << "Bad voleffect " << byte2hexstr(V) << '\n';
 
 		//
 		// efecte #2 (normale)

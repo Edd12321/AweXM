@@ -2,28 +2,25 @@
 #include "Pattern.hpp"
 #include "Player.hpp"
 #include "util.hpp"
-#define EFF_TICK0(Effect) void Effect::do_tick0([[maybe_unused]] Player &p, \
-                                                [[maybe_unused]] Pattern::Cell &cell, \
+#define EFF_TICK0(Effect) void Effect::do_tick0([[maybe_unused]] Player &p,                 \
+                                                [[maybe_unused]] Pattern::Cell &cell,       \
                                                 [[maybe_unused]] Player::ChannelState &out, \
-                                                [[maybe_unused]] byte xx, \
-                                                [[maybe_unused]] byte x, \
+                                                [[maybe_unused]] byte xx,                   \
+                                                [[maybe_unused]] byte x,                    \
                                                 [[maybe_unused]] byte y)
-#define EFF_REST(Effect) void Effect::do_rest([[maybe_unused]] Player &p, \
-                                              [[maybe_unused]] Pattern::Cell &cell, \
+#define EFF_REST(Effect) void Effect::do_rest([[maybe_unused]] Player &p,                 \
+                                              [[maybe_unused]] Pattern::Cell &cell,       \
                                               [[maybe_unused]] Player::ChannelState &out, \
-                                              [[maybe_unused]] byte xx, \
-                                              [[maybe_unused]] byte x, \
+                                              [[maybe_unused]] byte xx,                   \
+                                              [[maybe_unused]] byte x,                    \
                                               [[maybe_unused]] byte y)
 using namespace AweXM::Effects;
 namespace AweXM {
 
-//
-//
-// efecte normale
-//
-//
 shared_ptr<Effect> Effects::dispatch_eff(int E, byte x) {
 	static const unordered_map<int, shared_ptr<Effect>> tab = {
+		{  0,  make_shared<Nop>() },
+
 		{ '3', make_shared<TonePortamento>() },
 		{ '4', make_shared<Vibrato>() },
 		{ '8', make_shared<SetPanning>() },
@@ -66,7 +63,8 @@ shared_ptr<Effect> Effects::dispatch_eff(int E, byte x) {
 	return nullptr;
 }
 
-
+EFF_TICK0(Nop) {}
+EFF_REST(Nop) {}
 
 EFF_TICK0(TonePortamento) {
 	if (cell.note < 1 || cell.note > 96 || !out.sample)
@@ -244,10 +242,29 @@ EFF_REST(PanningSlide) {
 	out.panning = std::max(std::min(0, P), 64);
 }
 
-//
-//
-// efecte coloana volum
-//
-//
+namespace Effects::Vol {
+
+shared_ptr<VolumeEffect> dispatch_voleff(int V) {
+	static const auto vol = make_shared<SetVolume>();
+	static const array<shared_ptr<VolumeEffect>, 10> tab = {
+		make_shared<VolumeSlideDown>(),
+		make_shared<VolumeSlideUp>(),
+		make_shared<FineVolumeSlideDown>(),
+		make_shared<FineVolumeSlideUp>(),
+		make_shared<SetVibratoSpeed>(),
+		make_shared<Vibrato>(),
+		make_shared<SetPanningPosition>(),
+		make_shared<PanningSlideLeft>(),
+		make_shared<PanningSlideRight>(),
+		make_shared<TonePortamento>()
+	};
+	if (V >= 0x10 && V <= 0x50)
+		return vol;
+	if (V < 0x60)
+		return nullptr;
+	return tab[(V >> 4) - 6];
+}
+
+}
 
 }

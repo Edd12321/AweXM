@@ -41,7 +41,11 @@ deferrer<std::decay_t<F>> operator+(dummy, F &&f) {
 }
 #define defer_concat_impl(a, b) a##b
 #define defer_concat(a, b) defer_concat_impl(a, b)
-#define defer auto defer_concat(defer, __LINE__) = dummy{} + [&]
+#ifdef __COUNTER__
+	#define defer auto defer_concat(defer, __COUNTER__) = dummy{} + [&]
+#else
+	#define defer auto defer_concat(defer, __LINE__) = dummy{} + [&]
+#endif
 //
 
 // miniaudio stuff

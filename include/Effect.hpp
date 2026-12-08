@@ -21,16 +21,18 @@ public:
 };
 
 #define AWEXM_DECL_EFF_B(Base, Name)                                                              \
-	class Name : public Base {                                                                    \
-	public:                                                                                       \
-		void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override; \
-		void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override;  \
-		[[maybe_unused]] unique_ptr<Effect> clone() const override {                              \
-			return make_unique<Name>(*this);                                                      \
-		}                                                                                         \
-	};
+    class Name : public Base {                                                                    \
+    public:                                                                                       \
+        void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override; \
+        void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override;  \
+        [[maybe_unused]] unique_ptr<Effect> clone() const override {                              \
+            return make_unique<Name>(*this);                                                      \
+        }                                                                                         \
+    };
 
 #define AWEXM_DECL_EFF(Name) AWEXM_DECL_EFF_B(Effect, Name)
+
+AWEXM_DECL_EFF(Nop)
 
 AWEXM_DECL_EFF(TonePortamento)
 AWEXM_DECL_EFF(Vibrato)
@@ -71,20 +73,77 @@ shared_ptr<Effect> dispatch_eff(int, byte);
 //
 namespace Vol {
 
-class V_Effect : public ::AweXM::Effects::Effect {};
-AWEXM_DECL_EFF_B(V_Effect, SetVolume)
-AWEXM_DECL_EFF_B(V_Effect, VolumeSlideDown)
-AWEXM_DECL_EFF_B(V_Effect, VolumeSlideUp)
-AWEXM_DECL_EFF_B(V_Effect, FineVolumeSlideDown)
-AWEXM_DECL_EFF_B(V_Effect, FineVolumeSlideUp)
-AWEXM_DECL_EFF_B(V_Effect, SetVibratoSpeed)
-AWEXM_DECL_EFF_B(V_Effect, Vibrato)
-AWEXM_DECL_EFF_B(V_Effect, SetPanningPosition)
-AWEXM_DECL_EFF_B(V_Effect, PanningSlideLeft)
-AWEXM_DECL_EFF_B(V_Effect, PanningSlideRight)
-AWEXM_DECL_EFF_B(V_Effect, TonePortamento)
+class VolumeEffect {
+protected:
+	[[nodiscard]] virtual byte f([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,
+	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const = 0;
+	[[nodiscard]] virtual byte g([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,
+	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const = 0;
+	[[nodiscard]] virtual byte h([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,
+	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const = 0;
+	const char mem;
+	const shared_ptr<Effect> e;
+	byte xx, x, y;
+	const bool t1, t2;
+	
+	void effmem(Player::ChannelState &out, byte Vx) {
+		if (mem) {
+			xx = Vx * 0x10, x = xx >> 4, y = xx & 0x0F;
+			Player::effmem_handle(out, mem, xx, x, y);
+		}
+	}
+public:
+	VolumeEffect() = delete;
+	VolumeEffect(char mem, shared_ptr<Effect> e, bool t1, bool t2)
+			: mem(mem), e(std::move(e)), xx(), x(), y(), t1(t1), t2(t2) {
+	}
+	void do_tick0(Player& p, Pattern::Cell& cell, Player::ChannelState& out, byte V, byte Vx) {
+		if (t1) {
+			effmem(out, Vx);
+			e->do_tick0(p, cell, out, f(V, Vx, xx, x, y), g(V, Vx, xx, x, y), h(V, Vx, xx, x, y));
+		}
+	}
+	void do_rest(Player& p, Pattern::Cell& cell, Player::ChannelState& out, byte V, byte Vx) {
+		if (t2) {
+			effmem(out, Vx);
+			e->do_rest(p, cell, out, f(V, Vx, xx, x, y), g(V, Vx, xx, x, y), h(V, Vx, xx, x, y));
+		}
+	}
+};
 
-shared_ptr<Effect> dispatch_eff(int, byte);
+#define AWEXM_DECL_VOLEFF(Name, fret, gret, hret, MEM, D1, D2, T1, T2)                             \
+    class Name : public VolumeEffect {                                                             \
+    private:                                                                                       \
+        byte f([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                 \
+               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const { \
+            return fret;                                                                           \
+        }                                                                                          \
+        byte g([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                 \
+               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const { \
+            return gret;                                                                           \
+        }                                                                                          \
+        byte h([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                 \
+               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const { \
+            return hret;                                                                           \
+        }                                                                                          \
+	public:                                                                                        \
+        Name() : VolumeEffect(MEM, dispatch_eff(D1, D2), T1, T2) {}                                \
+    };
+
+//                Name                 f         g  h     Mem      Dispatch   Ticks
+AWEXM_DECL_VOLEFF(SetVolume,           V-0x10,   0,  0,     0,      'C',  0,  1,0)
+AWEXM_DECL_VOLEFF(VolumeSlideDown,     0,        0, Vx,     0 ,     'A',  0,  0,1)
+AWEXM_DECL_VOLEFF(VolumeSlideUp,       0,       Vx,  0,     0 ,     'A',  0,  0,1)
+AWEXM_DECL_VOLEFF(FineVolumeSlideDown, 0,      0xB, Vx,     0 ,     'E',0xB,  1,0)
+AWEXM_DECL_VOLEFF(FineVolumeSlideUp,   0,      0xA, Vx,     0 ,     'E',0xA,  1,0)
+AWEXM_DECL_VOLEFF(SetVibratoSpeed,     0,        0,  0,    '4',      0 ,  0,  1,0)
+AWEXM_DECL_VOLEFF(Vibrato,             xx,       x,  y,    '4',     '4',  0,  1,1)
+AWEXM_DECL_VOLEFF(SetPanningPosition,  Vx*0x10,  0,  0,     0 ,     '8',  0,  1,0)
+AWEXM_DECL_VOLEFF(PanningSlideLeft,    0,        0, Vx,     0 ,     'P',  0,  0,1)
+AWEXM_DECL_VOLEFF(PanningSlideRight,   0,        Vx ,0,     0 ,     'P',  0,  0,1)
+AWEXM_DECL_VOLEFF(TonePortamento,      xx,       x,  y,    '3',     '3',  0,  1,1)
+
+shared_ptr<VolumeEffect> dispatch_voleff(int);
 
 }
 
