@@ -83,32 +83,34 @@ protected:
 	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const = 0;
 	const char mem;
 	const shared_ptr<Effect> e;
-	byte xx, x, y;
+	byte xx_, x_, y_;
 	const bool t1, t2;
 	
 	void effmem(Player::ChannelState &out, byte Vx) {
 		if (mem) {
-			xx = Vx * 0x10, x = xx >> 4, y = xx & 0x0F;
-			Player::effmem_handle(out, mem, xx, x, y);
+			xx_ = Vx * 0x10, x_ = xx_ >> 4, y_ = xx_ & 0x0F;
+			Player::effmem_handle(out, mem, xx_, x_, y_);
 		}
 	}
 public:
 	VolumeEffect() = delete;
 	VolumeEffect(char mem, shared_ptr<Effect> e, bool t1, bool t2)
-			: mem(mem), e(std::move(e)), xx(), x(), y(), t1(t1), t2(t2) {
+			: mem(mem), e(std::move(e)), xx_(), x_(), y_(), t1(t1), t2(t2) {
 	}
 	void do_tick0(Player& p, Pattern::Cell& cell, Player::ChannelState& out, byte V, byte Vx) {
 		if (t1) {
 			effmem(out, Vx);
-			e->do_tick0(p, cell, out, f(V, Vx, xx, x, y), g(V, Vx, xx, x, y), h(V, Vx, xx, x, y));
+			e->do_tick0(p, cell, out, f(V, Vx, xx_, x_, y_), g(V, Vx, xx_, x_, y_), h(V, Vx, xx_, x_, y_));
 		}
 	}
 	void do_rest(Player& p, Pattern::Cell& cell, Player::ChannelState& out, byte V, byte Vx) {
 		if (t2) {
 			effmem(out, Vx);
-			e->do_rest(p, cell, out, f(V, Vx, xx, x, y), g(V, Vx, xx, x, y), h(V, Vx, xx, x, y));
+			e->do_rest(p, cell, out, f(V, Vx, xx_, x_, y_), g(V, Vx, xx_, x_, y_), h(V, Vx, xx_, x_, y_));
 		}
 	}
+
+	virtual ~VolumeEffect() = default;
 };
 
 #define AWEXM_DECL_VOLEFF(Name, fret, gret, hret, MEM, D1, D2, T1, T2)                             \
