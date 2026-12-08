@@ -113,7 +113,10 @@ public:
 	virtual ~VolumeEffect() = default;
 
 	[[nodiscard]] virtual unique_ptr<VolumeEffect> clone() const = 0;
-	virtual void display(std::ostream&) const = 0;
+	void display(std::ostream& out) const {
+		e->display(out);
+		out << " (V)";
+	}
 
 	void run(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte);
 	void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte);
@@ -141,10 +144,6 @@ std::ostream &operator<<(std::ostream&, VolumeEffect const&);
         Name() : VolumeEffect(MEM, dispatch_eff(D1, D2), T1, T2) {}                                         \
         [[nodiscard]] unique_ptr<VolumeEffect> clone() const override {                                     \
             return make_unique<Name>(*this);                                                                \
-        }                                                                                                   \
-        void display(std::ostream& out) const override {                                                    \
-            e->display(out);                                                                                \
-            out << " (V)";                                                                                  \
         }                                                                                                   \
     };
 
