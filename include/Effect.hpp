@@ -23,11 +23,9 @@ public:
 	[[nodiscard]] virtual unique_ptr<Effect> clone() const = 0;
 	virtual void display(std::ostream &os) const = 0;
 	virtual ~Effect() = default;
-	friend std::ostream &operator<<(std::ostream &out, const Effect &eff) {
-		eff.display(out);
-		return out;
-	}
 };
+
+std::ostream &operator<<(std::ostream&, const Effect&);
 
 #define AWEXM_DECL_EFF_B(Base, Name)                                                              \
     class Name : public Base {                                                                    \
@@ -93,10 +91,10 @@ protected:
 	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const = 0;
 	[[nodiscard]] virtual byte h([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,
 	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const = 0;
-	const char mem;
-	const shared_ptr<Effect> e;
+	char mem;
+	shared_ptr<Effect> e;
 	byte xx_, x_, y_;
-	const bool t1, t2;
+	bool t1, t2;
 	
 	void effmem(Player::ChannelState &out, byte Vx) {
 		if (mem) { xx_ = Vx * 0x10, x_ = xx_ >> 4, y_ = xx_ & 0x0F;
@@ -105,41 +103,49 @@ protected:
 public:
 	VolumeEffect() = delete;
 	VolumeEffect(char mem, shared_ptr<Effect> e, bool t1, bool t2)
-			: mem(mem), e(std::move(e)), xx_(), x_(), y_(), t1(t1), t2(t2) {
-	}
-	void run(Player &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
-		if (p.is_first_tick()) do_tick0(p, cell, out, V, Vx);
-		else do_rest(p, cell, out, V, Vx);
-	}
-	void do_tick0(Player& p, Pattern::Cell& cell, Player::ChannelState& out, byte V, byte Vx) {
-		if (t1) { effmem(out, Vx);
-			      e->do_tick0(p, cell, out, f(V, Vx, xx_, x_, y_), g(V, Vx, xx_, x_, y_), h(V, Vx, xx_, x_, y_)); }
-	}
-	void do_rest(Player& p, Pattern::Cell& cell, Player::ChannelState& out, byte V, byte Vx) {
-		if (t2) { effmem(out, Vx);
-		          e->do_rest(p, cell, out, f(V, Vx, xx_, x_, y_), g(V, Vx, xx_, x_, y_), h(V, Vx, xx_, x_, y_)); }
-	}
-
+			: mem(mem), e(std::move(e))
+			, xx_(), x_(), y_()
+			, t1(t1), t2(t2) {}
+	VolumeEffect(const VolumeEffect &rhs)
+			: mem(rhs.mem), e(rhs.e ? shared_ptr<Effect>(rhs.e->clone()) : nullptr)
+			, xx_(rhs.xx_), x_(rhs.x_), y_(rhs.y_)
+			, t1(rhs.t1), t2(rhs.t2) {}
 	virtual ~VolumeEffect() = default;
+
+	[[nodiscard]] virtual unique_ptr<VolumeEffect> clone() const = 0;
+	virtual void display(std::ostream&) const = 0;
+
+	void run(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte);
+	void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte);
+	void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte);
 };
 
-#define AWEXM_DECL_VOLEFF(Name, fret, gret, hret, MEM, D1, D2, T1, T2)                             \
-    class Name : public VolumeEffect {                                                             \
-    private:                                                                                       \
-        byte f([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                 \
-               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const { \
-            return fret;                                                                           \
-        }                                                                                          \
-        byte g([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                 \
-               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const { \
-            return gret;                                                                           \
-        }                                                                                          \
-        byte h([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                 \
-               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const { \
-            return hret;                                                                           \
-        }                                                                                          \
-	public:                                                                                        \
-        Name() : VolumeEffect(MEM, dispatch_eff(D1, D2), T1, T2) {}                                \
+std::ostream &operator<<(std::ostream&, VolumeEffect const&);
+
+#define AWEXM_DECL_VOLEFF(Name, fret, gret, hret, MEM, D1, D2, T1, T2)                                      \
+    class Name : public VolumeEffect {                                                                      \
+    private:                                                                                                \
+        byte f([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                          \
+               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const override { \
+            return fret;                                                                                    \
+        }                                                                                                   \
+        byte g([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                          \
+               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const override { \
+            return gret;                                                                                    \
+        }                                                                                                   \
+        byte h([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                          \
+               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const override { \
+            return hret;                                                                                    \
+        }                                                                                                   \
+	public:                                                                                                 \
+        Name() : VolumeEffect(MEM, dispatch_eff(D1, D2), T1, T2) {}                                         \
+        [[nodiscard]] unique_ptr<VolumeEffect> clone() const override {                                     \
+            return make_unique<Name>(*this);                                                                \
+        }                                                                                                   \
+        void display(std::ostream& out) const override {                                                    \
+            e->display(out);                                                                                \
+            out << " (V)";                                                                                  \
+        }                                                                                                   \
     };
 
 //                Name                 f         g  h     Mem      Dispatch   Ticks

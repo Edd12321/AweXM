@@ -17,6 +17,11 @@
 using namespace AweXM::Effects;
 namespace AweXM {
 
+//
+//
+// efecte normale
+//
+//
 shared_ptr<Effect> Effects::dispatch_eff(int E, byte x) {
 	static const unordered_map<int, shared_ptr<Effect>> tab = {
 		{  0,  make_shared<Nop>() },
@@ -61,6 +66,11 @@ shared_ptr<Effect> Effects::dispatch_eff(int E, byte x) {
 			return fnd->second;
 	}
 	return nullptr;
+}
+
+std::ostream &Effects::operator<<(std::ostream &out, Effect const &rhs) {
+	rhs.display(out);
+	return out;
 }
 
 EFF_TICK0(Nop) {}
@@ -243,6 +253,37 @@ EFF_REST(PanningSlide) {
 }
 
 namespace Effects::Vol {
+//
+//
+// efecte coloana volum
+//
+//
+
+void VolumeEffect::run(Player &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
+	if (p.is_first_tick())
+		do_tick0(p, cell, out, V, Vx);
+	else do_rest(p, cell, out, V, Vx);
+}
+
+void VolumeEffect::do_tick0(Player &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
+	if (t1) {
+		effmem(out, Vx);
+		e->do_tick0(p, cell, out,
+			f(V, Vx, xx_, x_, y_),
+			g(V, Vx, xx_, x_, y_),
+			h(V, Vx, xx_, x_, y_));
+	}
+}
+void VolumeEffect::do_rest(Player &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
+	if (t2) {
+		effmem(out, Vx);
+		e->do_rest(p, cell, out,
+			f(V, Vx, xx_, x_, y_),
+			g(V, Vx, xx_, x_, y_),
+			h(V, Vx, xx_, x_, y_));
+	}
+}
+
 
 shared_ptr<VolumeEffect> dispatch_voleff(int V) {
 	static const auto vol = make_shared<SetVolume>();
@@ -263,6 +304,11 @@ shared_ptr<VolumeEffect> dispatch_voleff(int V) {
 	if (V < 0x60)
 		return nullptr;
 	return tab[(V >> 4) - 6];
+}
+
+std::ostream &operator<<(std::ostream &out, VolumeEffect const &rhs) {
+	rhs.display(out);
+	return out;
 }
 
 }

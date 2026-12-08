@@ -207,9 +207,13 @@ void Player::advance() {
 		//
 		byte V  = state.cell.volume_column_byte, Vx = V & 0x0F;
 		auto voleff = Effects::Vol::dispatch_voleff(V);
-		if (voleff)
-			voleff.get()->run(*this, state.cell, state, V, Vx);
-		else if (!nice_mode)
+		if (voleff) {
+			auto ptr = voleff.get();
+			ptr->run(*this, state.cell, state, V, Vx);
+			if (!nice_mode)
+				std::cerr << "Detected volume column effect ("
+			              << volumecol2str(V) << ", " << *ptr << '\n';
+		} else if (!nice_mode)
 			std::cerr << "Bad voleffect " << byte2hexstr(V) << '\n';
 
 		//
@@ -229,10 +233,9 @@ void Player::advance() {
 		if (effs[i]) {
 			auto ptr = effs[i].get();
 			ptr->run(*this, state.cell, state, xx, x, y);
-
 			auto try_E = dynamic_cast<const Effects::E_Effect*>(ptr);
 			if (try_E && !nice_mode)
-				std::cerr << "Detected E-effect (E" << *try_E->clone() << ")\n";
+				std::cerr << "Detected E-effect (E" << *try_E << ")\n";
 
 		} else if (!nice_mode)
 			std::cerr << "Unimplemented effect " << (char)E << byte2hexstr(x)[1] << '\n';
