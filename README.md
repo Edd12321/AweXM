@@ -1,6 +1,6 @@
 <img src="assets/logo.png" alt="AweXM" height=70 />
 
-*AweXM* (pronounced /ˈɔː.səm/) is a ~~tracker~~ player for the XM (eXtended Module) sample-based music format, written for my uni's OOP course. The structure of the program is different from what I usually write (e. g. it has CMake, AGENTS.md, GitHub Actions, AGPL license) because it uses a template.
+*AweXM* (pronounced /ˈɔː.səm/) is a player for the XM (eXtended Module) sample-based music format, written for my uni's OOP course. The structure of the program is different from what I usually write (e. g. it has CMake, AGENTS.md, GitHub Actions, AGPL license) because it uses a template.
 
 Documentation I used:
  - https://github.com/milkytracker/MilkyTracker/blob/master/resources/reference/xm-form.txt (contains some errors);
@@ -26,7 +26,7 @@ build/awexm_main gui
 
 ![AweXM v0.2](assets/screen1.png)
 
-I plan to extend the GUI mode to a full-on editor soon, so stay tuned for that.
+I plan to extend the GUI mode to a full-on editor/tracker soon, so stay tuned for that.
 
 Cool tracks I recommend testing this player with:
 - Drozerix vs LHS [#1](https://modarchive.org/index.php?request=view_by_moduleid&query=176125) and [#2](https://modarchive.org/index.php?request=view_by_moduleid&query=174244);
