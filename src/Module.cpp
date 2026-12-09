@@ -37,11 +37,14 @@ ostream &operator<<(ostream &out, const Module &rhs) {
 		out << static_cast<int>(it) << ' ';
 	out << "\n\n";
 
-	out << "PATTERNS\n--------\n";
+	out << "PATTERNS\n";
+	out << "--------\n";
 	size_t k = 0;
 	for (const auto &it : rhs.pats)
 		out << "(Pattern #" << ++k << ")\n" << it << '\n';
-	out << "\nINSTRUMENTS\n-----------\n";
+	out << '\n';
+	out << "INSTRUMENTS\n";
+	out << "-----------\n";
 	k = 0;
 	for (const auto &it : rhs.instrs)
 		out << "(Instrument #" << ++k << ")\n" << it << '\n';

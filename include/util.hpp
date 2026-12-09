@@ -60,10 +60,7 @@ extern array<double(*)(size_t), 3> wave;
 
 template<typename T, size_t n>
 string arr2str(const array<T, n> &arr) {
-	return {
-		arr.begin(),
-		std::find(arr.begin(), arr.end(), '\0')
-	};
+	return { arr.begin(), std::find(arr.begin(), arr.end(), '\0') };
 }
 
 static constexpr char cursor_bottom_left[] = "\033[2J\033[999;1H";

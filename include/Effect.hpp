@@ -87,11 +87,16 @@ namespace Vol {
 class VolumeEffect {
 protected:
 	[[nodiscard]] virtual byte f([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,
-	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const = 0;
+	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x,
+	                             [[maybe_unused]] byte y) const = 0;
+
 	[[nodiscard]] virtual byte g([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,
-	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const = 0;
+	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x,
+	                             [[maybe_unused]] byte y) const = 0;
+	
 	[[nodiscard]] virtual byte h([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,
-	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const = 0;
+	                             [[maybe_unused]] byte xx, [[maybe_unused]] byte x,
+	                             [[maybe_unused]] byte y) const = 0;
 	char mem;
 	shared_ptr<Effect> e;
 	byte xx_, x_, y_;
@@ -121,25 +126,29 @@ public:
 std::ostream &operator<<(std::ostream&, VolumeEffect const&);
 
 #define AWEXM_DECL_VOLEFF(Name, fret, gret, hret, MEM, D1, D2, T1, T2)                                      \
-    class Name : public VolumeEffect {                                                                      \
-    private:                                                                                                \
-        byte f([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                          \
-               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const override { \
-            return fret;                                                                                    \
-        }                                                                                                   \
-        byte g([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                          \
-               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const override { \
-            return gret;                                                                                    \
-        }                                                                                                   \
-        byte h([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,                                          \
-               [[maybe_unused]] byte xx, [[maybe_unused]] byte x, [[maybe_unused]] byte y) const override { \
-            return hret;                                                                                    \
-        }                                                                                                   \
-	public:                                                                                                 \
-        Name() : VolumeEffect(MEM, dispatch_eff(D1, D2), T1, T2) {}                                         \
-        [[nodiscard]] unique_ptr<VolumeEffect> clone() const override {                                     \
-            return make_unique<Name>(*this);                                                                \
-        }                                                                                                   \
+    class Name : public VolumeEffect {                                  \
+    private:                                                            \
+        byte f([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,      \
+               [[maybe_unused]] byte xx, [[maybe_unused]] byte x,       \
+               [[maybe_unused]] byte y) const override {                \
+            return fret;                                                \
+        }                                                               \
+        byte g([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,      \
+               [[maybe_unused]] byte xx, [[maybe_unused]] byte x,       \
+               [[maybe_unused]] byte y) const override {                \
+            return gret;                                                \
+        }                                                               \
+        byte h([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,      \
+               [[maybe_unused]] byte xx, [[maybe_unused]] byte x,       \
+               [[maybe_unused]] byte y) const override {                \
+            return hret;                                                \
+        }                                                               \
+	public:                                                             \
+        Name() : VolumeEffect(MEM, dispatch_eff(D1, D2), T1, T2) {      \
+        }                                                               \
+        [[nodiscard]] unique_ptr<VolumeEffect> clone() const override { \
+            return make_unique<Name>(*this);                            \
+        }                                                               \
     };
 
 //                Name                 f         g  h     Mem      Dispatch   Ticks

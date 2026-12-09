@@ -312,8 +312,8 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 }
 
 int main(int argc, char **argv) {
+	char opts[1000] = "";
 	try {
-		char opts[1000] = "";
 #define DEFARG(NAME) bool NAME = argc > 1 && !std::strcmp(argv[1], #NAME); \
                      std::strcat(opts, #NAME"|");
 		DEFARG(gui)
@@ -330,8 +330,6 @@ int main(int argc, char **argv) {
 				p.load(mod);
 				p.make_nice();
 			}
-
-			// 1 audio stuff
 			auto nc = p.get_module() ? p.get_module()->get_number_of_channels() : 0;
 			MiniCtx ctx{
 				&p,
@@ -349,24 +347,16 @@ int main(int argc, char **argv) {
 			ma_device dev;
 			if (ma_device_init(nullptr, &devcfg, &dev) != MA_SUCCESS)
 				throw AweXM::audio_exception("ma_device_init failure");
-			defer {
-				ma_device_uninit(&dev);
-			};
+			defer { ma_device_uninit(&dev); };
 			if (ma_device_start(&dev) != MA_SUCCESS)
 				throw AweXM::audio_exception("ma_device_start failure");
-
-			// 2 gl stuff
 			glfwInit();
 			GLFWwindow *win = glfwCreateWindow(1280, 720, "AweXM", nullptr, nullptr);
 			glfwMakeContextCurrent(win);
-
-			// 3 imgui stuff
 			IMGUI_CHECKVERSION();
 			ImGui::CreateContext();
 			ImGui_ImplGlfw_InitForOpenGL(win, true);
 			ImGui_ImplOpenGL3_Init("#version 330");
-			
-			// 4 main loop 
 			while (!glfwWindowShouldClose(win)) {
 				glfwPollEvents();
 				ImGui_ImplOpenGL3_NewFrame();
@@ -381,29 +371,19 @@ int main(int argc, char **argv) {
 				ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 				glfwSwapBuffers(win);
 			}
-
-			// 5 shutdown
 			ImGui_ImplOpenGL3_Shutdown();
 			ImGui_ImplGlfw_Shutdown();
 			ImGui::DestroyContext();
 			glfwDestroyWindow(win);
 			glfwTerminate();
-
 		} else if (argc == 3 && dump) {
 			AweXM::Module mod(argv[2]);
 			std::cout << mod << '\n';
-
 		} else if (argc == 3 && (piperaw || pipenice)) {
-			//
-			// CHANGEME
-			//
-			const int framecnt = 512;
-			const int rate     = 4800;
 			AweXM::Module mod(argv[2]);
 			AweXM::Player p;
 			p.load(mod);
-			p.play(framecnt, rate, pipenice);
-
+			p.play(512, 48000, pipenice);
 		} else {
 			std::cerr << "usage: " << argv[0] << ' ' << opts << " <file>\n";
 			return EXIT_SUCCESS; // EXIT_FAILURE;

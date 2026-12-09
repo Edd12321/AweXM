@@ -68,6 +68,11 @@ Sample::loop_type Sample::get_loop_type() const noexcept {
 	}
 }
 
+//
+//
+// impl area
+//
+//
 Sample::bit_type Sample::get_bit_type() const noexcept {
 	return (h.type & (1 << 4)) ? bit_type::SAMPLE16 : bit_type::SAMPLE8;
 }

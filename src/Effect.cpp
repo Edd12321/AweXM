@@ -360,7 +360,8 @@ shared_ptr<VolumeEffect> dispatch_voleff(int V) {
 		return vol;
 	if (V < 0x60)
 		return nullptr;
-	return tab[(V >> 4) - 6];
+	V >>= 4;
+	return tab[V - 6];
 }
 
 std::ostream &operator<<(std::ostream &out, VolumeEffect const &rhs) {

@@ -26,6 +26,11 @@ string Instrument::get_name() const {
 		std::find(h.instrument_name.begin(), h.instrument_name.end(), '\0')};
 }
 
+//
+//
+// impl area
+//
+//
 const vector<Sample> &Instrument::get_samples() const noexcept {
 	return vs;
 }
