@@ -312,8 +312,8 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 }
 
 int main(int argc, char **argv) {
-	char opts[1000] = "";
 	try {
+		char opts[1000] = "";
 #define DEFARG(NAME) bool NAME = argc > 1 && !std::strcmp(argv[1], #NAME); \
                      std::strcat(opts, #NAME"|");
 		DEFARG(gui)
