@@ -19,7 +19,7 @@ namespace AweXM {
 
 //
 //
-// efecte normale
+// normal effects
 //
 //
 shared_ptr<Effect> Effects::dispatch_eff(int E, byte x) {
@@ -73,8 +73,10 @@ std::ostream &Effects::operator<<(std::ostream &out, Effect const &rhs) {
 	return out;
 }
 
-EFF_TICK0(Nop) {}
-EFF_REST(Nop) {}
+EFF_TICK0(Nop) {
+}
+EFF_REST(Nop) {
+}
 
 EFF_TICK0(TonePortamento) {
 	if (cell.note < 1 || cell.note > 96 || !out.sample)
@@ -104,42 +106,68 @@ EFF_REST(Vibrato) {
 	out.vibrato_idx = (out.vibrato_idx + x) % 64;
 }
 
-EFF_TICK0(SetPanning) { out.panning = xx; }
-EFF_REST(SetPanning) {}
+EFF_TICK0(SetPanning) {
+	out.panning = xx;
+}
+EFF_REST(SetPanning) {
+}
 
-EFF_TICK0(SampleOffset) { out.sample_pos = 256 * xx; }
-EFF_REST(SampleOffset) {}
+EFF_TICK0(SampleOffset) {
+	out.sample_pos = 256 * xx;
+}
+EFF_REST(SampleOffset) {
+}
 
 EFF_TICK0(PositionJump) {
 	p.row_jump = p.pattern_break = true;
 	p.new_song_pos = xx;
 	p.row_jump_target = 0;
 }
-EFF_REST(PositionJump) {}
+EFF_REST(PositionJump) {
+}
 
-EFF_TICK0(SetVolume) { out.volume = xx < 64 ? xx : 64; }
-EFF_REST(SetVolume) {}
+EFF_TICK0(SetVolume) {
+	out.volume = xx < 64 ? xx : 64;
+}
+EFF_REST(SetVolume) {
+}
 
 EFF_TICK0(PatternBreak) {
 	p.pattern_break = true;
 	p.row_jump_target = x * 10 + y;
 }
-EFF_REST(PatternBreak) {}
+EFF_REST(PatternBreak) {
+}
 
-EFF_TICK0(FinePortamentoUp) { out.period -= 4 * y; }
-EFF_REST(FinePortamentoUp) {}
+EFF_TICK0(FinePortamentoUp) {
+	out.period -= 4 * y;
+}
+EFF_REST(FinePortamentoUp) {
+}
 
-EFF_TICK0(FinePortamentoDown) { out.period += 4 * y; }
-EFF_REST(FinePortamentoDown) {}
+EFF_TICK0(FinePortamentoDown) {
+	out.period += 4 * y;
+}
+EFF_REST(FinePortamentoDown) {
+}
 
-EFF_TICK0(SetVibratoWaveform) { out.vibrato_wave = y < 3 ? y : 3; }
-EFF_REST(SetVibratoWaveform) {}
+EFF_TICK0(SetVibratoWaveform) {
+	out.vibrato_wave = y < 3 ? y : 3;
+}
+EFF_REST(SetVibratoWaveform) {
+}
 
-EFF_TICK0(FineVolumeSlideUp) { out.volume = std::min(64, out.volume + y); }
-EFF_REST(FineVolumeSlideUp) {}
+EFF_TICK0(FineVolumeSlideUp) {
+	out.volume = std::min(64, out.volume + y);
+}
+EFF_REST(FineVolumeSlideUp) {
+}
 
-EFF_TICK0(FineVolumeSlideDown) { out.volume = std::max(0, out.volume - y); }
-EFF_REST(FineVolumeSlideDown) {}
+EFF_TICK0(FineVolumeSlideDown) {
+	out.volume = std::max(0, out.volume - y);
+}
+EFF_REST(FineVolumeSlideDown) {
+}
 
 EFF_TICK0(NoteCut) {
 	if (p.tick == y)
@@ -150,8 +178,11 @@ EFF_REST(NoteCut) {
 		out.volume = 0;
 }
 
-EFF_TICK0(PatternDelay) { p.repeat_row = y; }
-EFF_REST(PatternDelay) {}
+EFF_TICK0(PatternDelay) {
+	p.repeat_row = y;
+}
+EFF_REST(PatternDelay) {
+}
 
 EFF_TICK0(SetSpeed) {
 	if (xx == 0)
@@ -160,10 +191,14 @@ EFF_TICK0(SetSpeed) {
 		p.tempo = xx;
 	else p.bpm = xx;
 }
-EFF_REST(SetSpeed) {}
+EFF_REST(SetSpeed) {
+}
 
-EFF_TICK0(SetGlobalVolume) { p.global_volume = xx < 64 ? xx : 64; }
-EFF_REST(SetGlobalVolume) {}
+EFF_TICK0(SetGlobalVolume) {
+	p.global_volume = xx < 64 ? xx : 64;
+}
+EFF_REST(SetGlobalVolume) {
+}
 
 EFF_TICK0(KeyOff) {
 	if (xx == p.get_tick())
@@ -174,7 +209,8 @@ EFF_REST(KeyOff) {
 		out.active = false;
 }
 
-EFF_TICK0(Arpeggio) {}
+EFF_TICK0(Arpeggio) {
+}
 EFF_REST(Arpeggio) {
 	auto off = 0;
 	switch (p.get_tick() % 3) {
@@ -197,13 +233,18 @@ EFF_REST(Arpeggio) {
 	}
 }
 
-EFF_TICK0(PortamentoUp) {}
-EFF_REST(PortamentoUp) { out.period -= 4 * xx; }
-
-EFF_TICK0(PortamentoDown) {}
-EFF_REST(PortamentoDown) { out.period += 4 * xx; }
-
-EFF_TICK0(VolumeSlideWithTonePortamento) {}
+EFF_TICK0(PortamentoUp) {
+}
+EFF_REST(PortamentoUp) {
+	out.period -= 4 * xx;
+}
+EFF_TICK0(PortamentoDown) {
+}
+EFF_REST(PortamentoDown) {
+	out.period += 4 * xx;
+}
+EFF_TICK0(VolumeSlideWithTonePortamento) {
+}
 EFF_REST(VolumeSlideWithTonePortamento) {
 	byte pxx = 0, px = 0, py = 0;
 
@@ -214,7 +255,8 @@ EFF_REST(VolumeSlideWithTonePortamento) {
 	TonePortamento().do_rest(p, cell, out, pxx, px, py);
 }
 
-EFF_TICK0(VolumeSlideWithVibrato) {}
+EFF_TICK0(VolumeSlideWithVibrato) {
+}
 EFF_REST(VolumeSlideWithVibrato) {
 	byte vxx = 0, vx = 0, vy = 0;
 
@@ -225,7 +267,8 @@ EFF_REST(VolumeSlideWithVibrato) {
 	Vibrato().do_rest(p, cell, out, vxx, vx, vy);
 }
 
-EFF_TICK0(VolumeSlide) {}
+EFF_TICK0(VolumeSlide) {
+}
 EFF_REST(VolumeSlide) {
 	int v = out.volume;
 	if (x)
@@ -234,7 +277,8 @@ EFF_REST(VolumeSlide) {
 	out.volume = std::min(std::max(0, v), 64);
 }
 
-EFF_TICK0(GlobalVolumeSlide) {}
+EFF_TICK0(GlobalVolumeSlide) {
+}
 EFF_REST(GlobalVolumeSlide) {
 	int v = p.global_volume;
 	if (x)
@@ -243,7 +287,8 @@ EFF_REST(GlobalVolumeSlide) {
 	p.global_volume = std::min(std::max(0, v), 64);
 }
 
-EFF_TICK0(PanningSlide) {}
+EFF_TICK0(PanningSlide) {
+}
 EFF_REST(PanningSlide) {
 	int P = out.panning;
 	if (x)
@@ -255,16 +300,29 @@ EFF_REST(PanningSlide) {
 namespace Effects::Vol {
 //
 //
-// efecte coloana volum
+// volume column effects
 //
 //
+
+void VolumeEffect::effmem(Player::ChannelState &out, byte Vx) {
+	if (mem) {
+		xx_ = Vx * 0x10;
+		x_ = xx_ >> 4;
+		y_ = xx_ & 0x0F;
+		Player::effmem_handle(out, mem, xx_, x_, y_);
+	}
+}
+
+void VolumeEffect::display(std::ostream &out) const {
+	e->display(out);
+	out << " (V)";
+}
 
 void VolumeEffect::run(Player &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
 	if (p.is_first_tick())
 		do_tick0(p, cell, out, V, Vx);
 	else do_rest(p, cell, out, V, Vx);
 }
-
 void VolumeEffect::do_tick0(Player &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
 	if (t1) {
 		effmem(out, Vx);
@@ -283,7 +341,6 @@ void VolumeEffect::do_rest(Player &p, Pattern::Cell &cell, Player::ChannelState 
 			h(V, Vx, xx_, x_, y_));
 	}
 }
-
 
 shared_ptr<VolumeEffect> dispatch_voleff(int V) {
 	static const auto vol = make_shared<SetVolume>();

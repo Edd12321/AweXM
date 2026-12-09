@@ -5,6 +5,28 @@
 
 namespace AweXM {
 
+//
+// impl area
+//
+[[nodiscard]] byte Player::get_song_pos() const noexcept {
+	return song_pos;
+}
+[[nodiscard]] word Player::get_row() const noexcept {
+	return row;
+}
+[[nodiscard]] size_t Player::get_tick() const noexcept {
+	return tick;
+}
+[[nodiscard]] const Module *Player::get_module() const noexcept {
+	return m;
+}
+[[nodiscard]] bool Player::is_first_tick() const noexcept {
+	return first_tick;
+}
+void Player::make_nice() noexcept {
+	nice_mode = true;
+}
+
 void Player::load(const Module &md) {
 	*this = Player();
 	m = &md;
@@ -132,7 +154,10 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 					out[i][j + 2] = 0;
 				continue;
 			}
-			auto sample_end = ch.sample->get_sample_loop_start() + ch.sample->get_sample_loop_length();
+			auto loop_start = ch.sample->get_sample_loop_start();
+			auto loop_end   = ch.sample->get_sample_loop_length();
+			auto loop_type  = ch.sample->get_loop_type();
+			auto sample_end = loop_start + loop_end;
 			auto sample_pos = static_cast<size_t>(std::max(0., std::floor(ch.sample_pos)));
 			sample_pos = std::min(sample_pos, ch.sample->get_data().size() - 1);
 
@@ -149,10 +174,10 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 			ch.sample_pos += ch.loop_dir * period2freq(ch.period + ch.p_temp , m->get_linear()) / rate;
 
 			// looping
-			switch (ch.sample->get_loop_type()) {
+			switch (loop_type) {
 			case Sample::loop_type::FORWARD_LOOP:
 				if (ch.sample_pos >= sample_end)
-					ch.sample_pos = ch.sample->get_sample_loop_start();
+					ch.sample_pos = loop_start;
 				break;
 
 			case Sample::loop_type::NO_LOOP:
@@ -161,9 +186,9 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 				break;
 			
 			case Sample::loop_type::PING_PONG_LOOP:
-				if (ch.loop_dir == -1 && ch.sample_pos <= ch.sample->get_sample_loop_start()) {
+				if (ch.loop_dir == -1 && ch.sample_pos <= loop_start) {
 					ch.loop_dir *= -1;
-					ch.sample_pos = ch.sample->get_sample_loop_start();
+					ch.sample_pos = loop_start;
 				}
 				if (ch.sample_pos >= sample_end) {
 					ch.loop_dir *= -1;
@@ -267,7 +292,8 @@ void Player::advance() {
 			new_song_pos = song_pos + 1;
 			row_jump_target = 0;
 		}
-		if (row >= T.size()) row = 0; // bug play garbage
+		if (row >= T.size())
+			row = 0; // bug play garbage
 		row_jump = pattern_break = false;
 	}
 }

@@ -30,6 +30,7 @@ I plan to extend the GUI mode to a full-on editor soon, so stay tuned for that.
 
 Cool tracks I recommend testing this player with:
 - Drozerix vs LHS [#1](https://modarchive.org/index.php?request=view_by_moduleid&query=176125) and [#2](https://modarchive.org/index.php?request=view_by_moduleid&query=174244);
+- [LHS' Reloaded Installer Collection](https://demozoo.org/sceners/11387/);
 - [Kenet & Rez - Unreeeal Superhero 3](https://modarchive.org/index.php?request=view_by_moduleid&query=149252);
 - [Dubmood - Insert No Coins](https://modarchive.org/index.php?request=view_by_moduleid&query=182917);
 - [Dubmood - Track Tracking](https://demozoo.org/music/342096/);

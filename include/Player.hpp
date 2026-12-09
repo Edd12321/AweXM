@@ -68,24 +68,12 @@ public:
 	void load(const Module &md);
 	static void effmem_handle(ChannelState&, int, byte&, byte&, byte&);
 
-	[[nodiscard]] byte get_song_pos() const noexcept {
-		return song_pos;
-	}
-	[[nodiscard]] word get_row() const noexcept {
-		return row;
-	}
-	[[nodiscard]] size_t get_tick() const noexcept {
-		return tick;
-	}
-	[[nodiscard]] const Module *get_module() const noexcept {
-		return m;
-	}
-	[[nodiscard]] bool is_first_tick() const noexcept {
-		return first_tick;
-	}
-	void make_nice() noexcept {
-		nice_mode = true;
-	}
+	[[nodiscard]] byte get_song_pos() const noexcept;
+	[[nodiscard]] word get_row() const noexcept;
+	[[nodiscard]] size_t get_tick() const noexcept;
+	[[nodiscard]] const Module *get_module() const noexcept;
+	[[nodiscard]] bool is_first_tick() const noexcept;
+	void make_nice() noexcept;
 
 	friend class Effects::PositionJump;
 	friend class Effects::PatternBreak;

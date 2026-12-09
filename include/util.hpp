@@ -60,7 +60,10 @@ extern array<double(*)(size_t), 3> wave;
 
 template<typename T, size_t n>
 string arr2str(const array<T, n> &arr) {
-	return {arr.begin(), std::find(arr.begin(), arr.end(), '\0')};
+	return {
+		arr.begin(),
+		std::find(arr.begin(), arr.end(), '\0')
+	};
 }
 
 static constexpr char cursor_bottom_left[] = "\033[2J\033[999;1H";
@@ -121,9 +124,10 @@ AWEXM_DRY_AVOIDER_DEF(read,  istream, char*
 	auto tell = s.tellg();
 
 	, // dupa
-	if (s.gcount() != len)
+	if (s.gcount() != len) {
 		throw std::runtime_error("couldn't read " + std::to_string(len) + " bytes"
 		                       + " at offset " + std::to_string(tell));
+	}
 )
 
 }

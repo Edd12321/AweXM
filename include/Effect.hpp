@@ -52,7 +52,8 @@ AWEXM_DECL_EFF(PositionJump)
 AWEXM_DECL_EFF(SetVolume)
 AWEXM_DECL_EFF(PatternBreak)
 
-class E_Effect : public Effect {};
+class E_Effect : public Effect {
+};
 AWEXM_DECL_EFF_B(E_Effect, FinePortamentoUp)
 AWEXM_DECL_EFF_B(E_Effect, FinePortamentoDown)
 AWEXM_DECL_EFF_B(E_Effect, SetVibratoWaveform)
@@ -96,10 +97,7 @@ protected:
 	byte xx_, x_, y_;
 	bool t1, t2;
 	
-	void effmem(Player::ChannelState &out, byte Vx) {
-		if (mem) { xx_ = Vx * 0x10, x_ = xx_ >> 4, y_ = xx_ & 0x0F;
-		           Player::effmem_handle(out, mem, xx_, x_, y_); }
-	}
+	void effmem(Player::ChannelState&, byte);
 public:
 	VolumeEffect() = delete;
 	VolumeEffect(char mem, shared_ptr<Effect> e, bool t1, bool t2)
@@ -113,10 +111,7 @@ public:
 	virtual ~VolumeEffect() = default;
 
 	[[nodiscard]] virtual unique_ptr<VolumeEffect> clone() const = 0;
-	void display(std::ostream& out) const {
-		e->display(out);
-		out << " (V)";
-	}
+	void display(std::ostream&) const;
 
 	void run(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte);
 	void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte);
