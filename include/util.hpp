@@ -65,6 +65,7 @@ string arr2str(const array<T, n> &arr) {
 
 static constexpr char cursor_bottom_left[] = "\033[2J\033[999;1H";
 
+void Rxy_volchg(word&, int);
 string byte2hexstr(byte);
 string note2str(byte);
 string effect2str(byte, byte);

@@ -23,9 +23,6 @@ namespace AweXM {
 [[nodiscard]] bool Player::is_first_tick() const noexcept {
 	return first_tick;
 }
-void Player::make_nice() noexcept {
-	nice_mode = true;
-}
 
 void Player::load(const Module &md) {
 	*this = Player();
@@ -37,9 +34,9 @@ void Player::load(const Module &md) {
 }
 
 void Player::effmem_handle(ChannelState &out, int E, byte &xx, byte &x, byte &y) {
-	constexpr char M[] = {'1', '2', '3', '9', 'A', 'H', 'P'}; // verificam xx      (byte)
-	constexpr char N[] = {'4', '7', 'R'};                     // verificam x sau y (nibble)
-	
+	constexpr char M[] = {'1', '2', '3', '9', 'A', 'H', 'P', 'T'}; // verificam xx      (byte)
+	constexpr char N[] = {'4', '7', 'R'};                          // verificam x sau y (nibble)
+
 	for (char c : M) {
 		if (E == c) {
 			if (xx) {
@@ -68,8 +65,12 @@ void Player::effmem_handle(ChannelState &out, int E, byte &xx, byte &x, byte &y)
 }
 
 void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &out, bool portamento) {
-	if (cell.instrument && !portamento)
-		out.cell.instrument = cell.instrument;
+	out.txy_note_on = true;
+	if (cell.instrument) {
+		if (!portamento)
+			out.cell.instrument = cell.instrument;
+		out.rxy_counter = 0;
+	}
 	if (cell.note == 97)
 		out.active = false;
 	if (1 <= cell.note && cell.note <= 96) {
@@ -144,13 +145,13 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 		for (size_t j = 0; j < chst.size(); ++j) {
 			auto &ch = chst[j];
 			if (!ch.active || !ch.sample) {
-				if (nice_mode && out[i].size() > 2)
+				if (out[i].size() > 2)
 					out[i][j + 2] = 0;
 				continue;
 			}
 			if (ch.sample->get_data().empty()) {
 				ch.active = false;
-				if (nice_mode && out[i].size() > 2)
+				if (out[i].size() > 2)
 					out[i][j + 2] = 0;
 				continue;
 			}
@@ -165,9 +166,11 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 			// mixare
 			double P = ch.panning / 256.;
 			double O = ch.sample->get_data()[sample_pos] * (ch.volume / 64.);
+			if (!ch.txy_note_on)
+				O = 0;
 			L += O * (global_volume / 64.) * std::sqrt(1. - P);
 			R += O * (global_volume / 64.) * std::sqrt(P);
-			if (nice_mode && out[i].size() > 2)
+			if (out[i].size() > 2)
 				out[i][j + 2] = static_cast<sword>(std::min(std::max(-32768L, std::lround(O)), 32767L));
 
 			// avansare in sample in fct de viteza

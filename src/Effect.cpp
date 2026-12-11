@@ -14,6 +14,7 @@
                                               [[maybe_unused]] byte xx,                   \
                                               [[maybe_unused]] byte x,                    \
                                               [[maybe_unused]] byte y)
+#define DO_REST() do_rest(p, cell, out, xx, x, y)
 using namespace AweXM::Effects;
 namespace AweXM {
 
@@ -26,30 +27,33 @@ shared_ptr<Effect> Effects::dispatch_eff(int E, byte x) {
 	static const unordered_map<int, shared_ptr<Effect>> tab = {
 		{  0,  make_shared<Nop>() },
 
+		{ '0', make_shared<Arpeggio>() },
+		{ '1', make_shared<PortamentoUp>() },
+		{ '2', make_shared<PortamentoDown>() },
 		{ '3', make_shared<TonePortamento>() },
 		{ '4', make_shared<Vibrato>() },
+		{ '5', make_shared<VolumeSlideWithTonePortamento>() },
+		{ '6', make_shared<VolumeSlideWithVibrato>() },
 		{ '8', make_shared<SetPanning>() },
 		{ '9', make_shared<SampleOffset>() },
+		{ 'A', make_shared<VolumeSlide>() },
 		{ 'B', make_shared<PositionJump>() },
 		{ 'C', make_shared<SetVolume>() },
 		{ 'D', make_shared<PatternBreak>() },
 		{ 'F', make_shared<SetSpeed>() },
 		{ 'G', make_shared<SetGlobalVolume>() },
-		{ 'K', make_shared<KeyOff>() },
-		
-		{ '0', make_shared<Arpeggio>() },
-		{ '1', make_shared<PortamentoUp>() },
-		{ '2', make_shared<PortamentoDown>() },
-		{ '5', make_shared<VolumeSlideWithTonePortamento>() },
-		{ '6', make_shared<VolumeSlideWithVibrato>() },
-		{ 'A', make_shared<VolumeSlide>() },
 		{ 'H', make_shared<GlobalVolumeSlide>() },
-		{ 'P', make_shared<PanningSlide>() }
+		{ 'K', make_shared<KeyOff>() },
+		{ 'P', make_shared<PanningSlide>() },
+		{ 'R', make_shared<MultiRetrigNote>() },
+		{ 'T', make_shared<Tremor>() }
 	
 	}, E_tab = {
 		{ 0x1, make_shared<FinePortamentoUp>() },
 		{ 0x2, make_shared<FinePortamentoDown>() },
 		{ 0x4, make_shared<SetVibratoWaveform>() },
+		{ 0x6, make_shared<LoopPattern>() },
+		{ 0x9, make_shared<Retrigger>() },
 		{ 0xA, make_shared<FineVolumeSlideUp>() },
 		{ 0xB, make_shared<FineVolumeSlideDown>() },
 		{ 0xC, make_shared<NoteCut>() },
@@ -157,6 +161,37 @@ EFF_TICK0(SetVibratoWaveform) {
 EFF_REST(SetVibratoWaveform) {
 }
 
+EFF_TICK0(LoopPattern) {
+	if (y == 0) {
+		if (out.e6x_target_row == -1) {
+			out.e6x_counter = 0;
+			out.e6x_target_row = p.row;
+			out.e6x_target_song_pos = p.song_pos;
+		}
+	} else if (out.e6x_target_row != -1) {
+		if (out.e6x_counter >= y)
+			out.e6x_target_row = -1;
+		else {
+			++out.e6x_counter;
+			p.pattern_break = p.row_jump = true;
+			p.row_jump_target = out.e6x_target_row;
+			p.new_song_pos = out.e6x_target_song_pos;
+		}
+	}
+}
+EFF_REST(LoopPattern) {
+}
+
+EFF_TICK0(Retrigger) {
+	DO_REST();
+}
+EFF_REST(Retrigger) {
+	if (y == 0 || p.tick % y == 0) {
+		out.loop_dir = +1;
+		out.sample_pos = 0;
+	}
+}
+
 EFF_TICK0(FineVolumeSlideUp) {
 	out.volume = std::min(64, out.volume + y);
 }
@@ -170,8 +205,7 @@ EFF_REST(FineVolumeSlideDown) {
 }
 
 EFF_TICK0(NoteCut) {
-	if (p.tick == y)
-		out.volume = 0;
+	DO_REST();
 }
 EFF_REST(NoteCut) {
 	if (p.tick == y)
@@ -201,8 +235,7 @@ EFF_REST(SetGlobalVolume) {
 }
 
 EFF_TICK0(KeyOff) {
-	if (xx == p.get_tick())
-		out.active = false;
+	DO_REST();
 }
 EFF_REST(KeyOff) {
 	if (xx == p.get_tick())
@@ -295,6 +328,38 @@ EFF_REST(PanningSlide) {
 		P += x;
 	else P -= y;
 	out.panning = std::max(std::min(0, P), 64);
+}
+
+EFF_TICK0(MultiRetrigNote) {
+	if (1 <= out.cell.note && out.cell.note <= 96)
+		return;
+	DO_REST();
+}
+EFF_REST(MultiRetrigNote) {
+	if (y == 0)
+		return;
+	if (++out.rxy_counter >= y) {
+		out.sample_pos = 0;
+		out.loop_dir = +1;
+		Rxy_volchg(out.volume, x);
+		out.rxy_counter = 0;
+	}
+}
+
+EFF_TICK0(Tremor) {
+}
+EFF_REST(Tremor) {
+	if (out.txy_note_on) {
+		if (++out.txy_counter >= x + 1) {
+			out.txy_counter = 0;
+			out.txy_note_on = false;
+		}
+	} else {
+		if (++out.txy_counter >= y + 1) {
+			out.txy_counter = 0;
+			out.txy_note_on = true;
+		}
+	}
 }
 
 namespace Effects::Vol {

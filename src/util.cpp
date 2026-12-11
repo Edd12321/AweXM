@@ -1,3 +1,4 @@
+#include "Player.hpp"
 #include "util.hpp"
 
 namespace AweXM {
@@ -7,6 +8,31 @@ array<double(*)(size_t), 3> wave = {
 	[](size_t i) { return 1 - static_cast<double>(((i + 32) % 64)) / 32.; },
 	[](size_t i) { return i < 32 ? 1. : -1.; }
 };
+
+void Rxy_volchg(word &vol, int par) {
+	byte xx = 0, x = 0, y = 0;
+	Player::ChannelState dummy;
+	Player::effmem_handle(dummy, 'R', xx, x, y);
+	switch (par) {
+	case 0x0: vol = x;         break;
+	case 0x1: vol -= 1;        break;
+	case 0x2: vol -= 2;        break;
+	case 0x3: vol -= 4;        break;
+	case 0x4: vol -= 8;        break;
+	case 0x5: vol -= 16;       break;
+	case 0x6: vol = (vol*2)/3; break;
+	case 0x7: vol /= 2;        break;
+	case 0x8: /* empty */      break;
+	case 0x9: vol += 1;        break;
+	case 0xA: vol += 2;        break;
+	case 0xB: vol += 4;        break;
+	case 0xC: vol += 8;        break;
+	case 0xD: vol += 16;       break;
+	case 0xE: vol = (vol*3)/2; break;
+	case 0xF: vol *= 2;        break;
+	}
+	if (vol > 64) vol = 64;
+}
 
 string byte2hexstr(byte b) {
 	constexpr char hex[] = "0123456789ABCDEF";
@@ -52,36 +78,16 @@ string volumecol2str(byte V) {
 		return byte2hexstr(V);
 	char c = '?';
 	switch (V & 0xF0) {
-	case 0x60:
-		c = '-';
-		break;
-	case 0x70:
-		c = '+';
-		break;
-	case 0x80:
-		c = 'D';
-		break;
-	case 0x90:
-		c = 'U';
-		break;
-	case 0xA0:
-		c = 'S';
-		break;
-	case 0xB0:
-		c = 'V';
-		break;
-	case 0xC0:
-		c = 'P';
-		break;
-	case 0xD0:
-		c = 'L';
-		break;
-	case 0xE0:
-		c = 'R';
-		break;
-	case 0xF0:
-		c = 'M';
-		break;
+	case 0x60: c = '-'; break;
+	case 0x70: c = '+'; break;
+	case 0x80: c = 'D'; break;
+	case 0x90: c = 'U'; break;
+	case 0xA0: c = 'S'; break;
+	case 0xB0: c = 'V'; break;
+	case 0xC0: c = 'P'; break;
+	case 0xD0: c = 'L'; break;
+	case 0xE0: c = 'R'; break;
+	case 0xF0: c = 'M'; break;
 	}
 	return string(1, c) + byte2hexstr(V & 0x0F)[1];
 }

@@ -135,7 +135,6 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 						std::lock_guard<std::mutex> g(ctx.mut);
 						mod = AweXM::Module(path.get());
 						p.load(mod);
-						p.make_nice();
 					} catch (std::exception const& err) {
 						std::cerr << "File selector threw " << typeid(err).name()
 						          << " and message what(): " << err.what() << '\n';
@@ -294,7 +293,6 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 			bool paused_old = ctx.paused;
 			ctx.paused = true;
 			p.load(*p.get_module());
-			p.make_nice();
 			ctx.paused = paused_old;
 		}
 		if (!ctx.paused)
@@ -328,7 +326,6 @@ int main(int argc, char **argv) {
 			if (argc > 2) {
 				mod = AweXM::Module(argv[2]);
 				p.load(mod);
-				p.make_nice();
 			}
 			auto nc = p.get_module() ? p.get_module()->get_number_of_channels() : 0;
 			MiniCtx ctx{

@@ -56,9 +56,11 @@ class E_Effect : public Effect {
 };
 AWEXM_DECL_EFF_B(E_Effect, FinePortamentoUp)
 AWEXM_DECL_EFF_B(E_Effect, FinePortamentoDown)
+AWEXM_DECL_EFF_B(E_Effect, LoopPattern)
 AWEXM_DECL_EFF_B(E_Effect, SetVibratoWaveform)
 AWEXM_DECL_EFF_B(E_Effect, FineVolumeSlideUp)
 AWEXM_DECL_EFF_B(E_Effect, FineVolumeSlideDown)
+AWEXM_DECL_EFF_B(E_Effect, Retrigger)
 AWEXM_DECL_EFF_B(E_Effect, NoteCut)
 AWEXM_DECL_EFF_B(E_Effect, PatternDelay)
 
@@ -74,6 +76,8 @@ AWEXM_DECL_EFF(VolumeSlideWithVibrato)
 AWEXM_DECL_EFF(VolumeSlide)
 AWEXM_DECL_EFF(GlobalVolumeSlide)
 AWEXM_DECL_EFF(PanningSlide)
+AWEXM_DECL_EFF(MultiRetrigNote)
+AWEXM_DECL_EFF(Tremor)
 
 shared_ptr<Effect> dispatch_eff(int, byte);
 

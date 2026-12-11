@@ -7,11 +7,14 @@
 namespace AweXM::Effects {
 	class PositionJump;
 	class PatternBreak;
+	class Retrigger;
 	class NoteCut;
 	class PatternDelay;
 	class SetSpeed;
 	class SetGlobalVolume;
 	class GlobalVolumeSlide;
+	class LoopPattern;
+
 	class Effect;
 }
 
@@ -55,6 +58,13 @@ public:
 		word volume{};
 		byte panning{};
 
+		int e6x_counter = 0;
+		int e6x_target_song_pos = -1, e6x_target_row = -1;
+
+		int rxy_counter = 0;
+		int txy_counter = 0;
+		bool txy_note_on = false;
+
 		bool   vibrato_played{false};
 		int    vibrato_wave{};
 		int    vibrato_idx{};
@@ -77,11 +87,13 @@ public:
 
 	friend class Effects::PositionJump;
 	friend class Effects::PatternBreak;
+	friend class Effects::Retrigger;
 	friend class Effects::NoteCut;
 	friend class Effects::PatternDelay;
 	friend class Effects::SetSpeed;
 	friend class Effects::SetGlobalVolume;
 	friend class Effects::GlobalVolumeSlide;
+	friend class Effects::LoopPattern;
 
 	void play(size_t framecnt = 512, double rate = 48000, bool nice = false);
 	void render(vector<vector<sword>>&, size_t, double rate);

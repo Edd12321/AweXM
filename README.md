@@ -6,7 +6,9 @@ Documentation I used:
  - https://github.com/milkytracker/MilkyTracker/blob/master/resources/reference/xm-form.txt (contains some errors);
  - https://www.celersms.com/doc/XM_file_format.pdf;
  - https://pollak.thebe.de/b/the-xm-format/;
- - https://www.a1k0n.net/2015/11/09/javascript-ft2-player.html.
+ - https://www.a1k0n.net/2015/11/09/javascript-ft2-player.html;
+ - https://wiki.multimedia.cx/index.php/Fast_Tracker_2_Extended_Module;
+ - https://wiki.openmpt.org/Manual:_Effect_Reference.
 
 It currently supports basic playback via `ffmpeg` and `ffplay`, and some modules sound okay as of right now. There are missing effects, though.
 
