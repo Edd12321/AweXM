@@ -156,7 +156,7 @@ EFF_REST(FinePortamentoDown) {
 }
 
 EFF_TICK0(SetVibratoWaveform) {
-	out.vibrato_wave = y < 3 ? y : 3;
+	out.vibrato_wave = y < 2 ? y : 2;
 }
 EFF_REST(SetVibratoWaveform) {
 }
@@ -327,7 +327,7 @@ EFF_REST(PanningSlide) {
 	if (x)
 		P += x;
 	else P -= y;
-	out.panning = std::max(std::min(0, P), 64);
+	out.panning = std::min(std::max(0, P), 64);
 }
 
 EFF_TICK0(MultiRetrigNote) {
