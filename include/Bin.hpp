@@ -58,7 +58,7 @@ struct BinInstrumentHeader {
 	byte            vibrato_depth{};
 	byte            vibrato_rate{};
 	word            volume_fadeout{};
-	array<word, 11> reserved{};
+	vector<byte>    reserved{};
 };
 
 struct BinSampleHeader {
@@ -87,7 +87,7 @@ struct BinModule {
 };
 
 void read_bin_xm_header(istream&, BinXMHeader&);
-void read_bin_pattern(istream&, BinPattern&, BinXMHeader const &xh = {});
+void read_bin_pattern(istream&, BinPattern&, BinXMHeader const &xh);
 void read_bin_instrument_header(istream&, BinInstrumentHeader&);
 void read_bin_sample_header(istream&, BinSampleHeader&);
 void read_bin_instrument(istream&, BinInstrument&);

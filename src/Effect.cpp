@@ -259,10 +259,10 @@ EFF_REST(Arpeggio) {
 		// .: p_temp = -64 * off;
 		out.p_temp = -64 * off;
 	} else {
-		out.period = note2period(
+		out.p_temp = note2period(
 			out.cell.note + off - 1 + out.sample->get_relative_note_number(),
 			out.sample->get_finetune(),
-			false);
+			false) - out.period;
 	}
 }
 
@@ -327,7 +327,7 @@ EFF_REST(PanningSlide) {
 	if (x)
 		P += x;
 	else P -= y;
-	out.panning = std::min(std::max(0, P), 64);
+	out.panning = std::min(std::max(0, P), 255);
 }
 
 EFF_TICK0(MultiRetrigNote) {

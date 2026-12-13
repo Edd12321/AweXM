@@ -70,7 +70,7 @@ string byte2hexstr(byte);
 string note2str(byte);
 string effect2str(byte, byte);
 string volumecol2str(byte);
-double note2period(byte, int, bool);
+double note2period(int, int, bool);
 double period2freq(double, bool);
 
 // Tema 2: ierarhie exceptii

@@ -184,6 +184,7 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 	const auto &pat = mod.get_patterns()[order].get_table();
 	auto chans = static_cast<int>(pat.empty() ? 0 : pat[0].size());
 	auto rows = static_cast<int>(pat.size());
+	const auto &instruments = mod.get_instruments();
 	
 	//-------------------------------------------------------------------------------------------------------------
 	// waves
@@ -204,14 +205,23 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 				if (static_cast<std::size_t>(ch) + 2 < ctx.buf[i].size())
 					buf[i] = static_cast<float>(ctx.buf[i][ch + 2]) / INT16_MAX;
 			auto str = "##Wave" + std::to_string(ch + 1);
-			auto const &I = p.get_module()->get_instruments();
-			std::string instrument;
+			
+			std::string instrument_str;
 			if (p.get_row() < pat.size()
 			&&  static_cast<size_t>(ch) < pat[p.get_row()].size()
-			&&  pat[p.get_row()][ch].instrument < I.size()) // ugly if
-				instrument = I[pat[p.get_row()][ch].instrument].get_name();
+			&&  pat[p.get_row()][ch].instrument < instruments.size())
+			{ // ugly if
+				const auto &instrument = instruments[pat[p.get_row()][ch].instrument];
+				const auto &samples = instrument.get_samples();
+				instrument_str = instrument.get_name();
+
+				const auto &kma = instrument.get_sample_keymap_assignments();
+				auto note = pat[p.get_row()][ch].note;
+				if (note < kma.size() && kma[note] < samples.size())
+					instrument_str += '\n' + samples[kma[note]].get_name();
+			}
 			ImGui::PlotLines(str.c_str(), buf.data(), static_cast<int>(buf.size()),
-			                 0, instrument.c_str(), -1, 1, ImVec2(W, H));
+			                 0, instrument_str.c_str(), -1, 1, ImVec2(W, H));
 			if (ch + 1 < chans)
 				ImGui::SameLine();
 		}

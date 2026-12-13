@@ -78,10 +78,10 @@ void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &ou
 
 		if (!portamento) {
 			out.vibrato_played =  false;
-			out.sample         =  nullptr;
+			out.vibrato_idx    = 0;
+			// out.sample      = nullptr;
 			out.loop_dir       = +1;
 			out.sample_pos     =  0;
-			out.p_temp         =  0;
 	
 			const auto &I = m->get_instruments();
 			if (out.cell.instrument && out.cell.instrument <= I.size()) {
@@ -100,6 +100,8 @@ void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &ou
 						m->get_linear());
 			}
 		}
+		if (out.sample)
+			out.active = true;
 	}
 	if (cell.instrument && out.sample) {
 		out.volume = out.sample->get_volume();
@@ -229,6 +231,8 @@ void Player::advance() {
 			   (state.cell.volume_column_byte & 0xF0) == 0xF0
 			|| (state.cell.effect_type == 3)
 			|| (state.cell.effect_type == 5));
+
+		state.p_temp = 0;
 
 		//
 		// efecte #1 (vol)

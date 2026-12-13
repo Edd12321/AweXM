@@ -92,7 +92,7 @@ string volumecol2str(byte V) {
 	return string(1, c) + byte2hexstr(V & 0x0F)[1];
 }
 
-double note2period(byte note, int finetune, bool linear) {
+double note2period(int note, int finetune, bool linear) {
 	// all of this is from xm-form.txt
 	static constexpr double period_tab[] = {
 		907, 900, 894, 887, 881, 875, 868, 862, 856, 850, 844, 838, 832, 826, 820, 814,

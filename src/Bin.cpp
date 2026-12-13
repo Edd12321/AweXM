@@ -77,6 +77,8 @@ void read_bin_instrument_header(istream &in, BinInstrumentHeader &h) {
 		binread(in, h.vibrato_depth);
 		binread(in, h.vibrato_rate);
 		binread(in, h.volume_fadeout);
+		size_t reserved_len = h.instrument_size - 241;
+		h.reserved.resize(reserved_len);
 		binread(in, h.reserved);
 	} else if (h.instrument_size > 29) {
 		h.garbage.resize(h.instrument_size - 29);
@@ -126,7 +128,7 @@ void read_bin_module(istream &in, BinModule &m) {
 	m.patterns.resize(m.xm_header.number_of_patterns);
 	m.instruments.resize(m.xm_header.number_of_instruments);
 	for (auto &it : m.patterns)
-		read_bin_pattern(in, it);
+		read_bin_pattern(in, it, m.xm_header);
 	for (auto &it : m.instruments)
 		read_bin_instrument(in, it);
 }
