@@ -104,7 +104,7 @@ void callback(ma_device *dev, void *out, [[maybe_unused]] const void *in, ma_uin
 //
 
 void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *win) {
-	static int sel = 0;
+	static AweXM::word song_pos = 0;
 	static bool about_win = false;
 	static GLuint tex = 0;
 	static int w = 0, h = 0;
@@ -177,11 +177,13 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 		}
 	}
 
-	if (mod.get_pattern_order_table().empty())
+	song_pos = p.get_song_pos();
+	const auto &pot = mod.get_pattern_order_table();
+	if (pot.empty())
 		return;
-	auto song_pos = p.get_song_pos();
-	auto order = mod.get_pattern_order_table()[song_pos];
-	const auto &pat = mod.get_patterns()[order].get_table();
+	const auto &pats = mod.get_patterns();
+	auto order = pot[song_pos];
+	const auto &pat = pats[order].get_table();
 	auto chans = static_cast<int>(pat.empty() ? 0 : pat[0].size());
 	auto rows = static_cast<int>(pat.size());
 	const auto &instruments = mod.get_instruments();
@@ -254,10 +256,10 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 			};
 
 			for (int ch = 0; ch < chans; ++ch)
-				ImGui::TableSetupColumn(("Channel #" + std::to_string(ch + 1)).c_str(),
-						ImGuiTableColumnFlags_WidthFixed);
+			ImGui::TableSetupColumn(("Channel #" + std::to_string(ch + 1)).c_str(), ImGuiTableColumnFlags_WidthFixed);
 			ImGui::TableSetupScrollFreeze(0, 1);
 			ImGui::TableHeadersRow();
+			ImGui::TableNextRow(0, static_cast<float>(rows) * fonth);
 			int cur_row = p.get_row();
 			for (int i = 0; i < rows; ++i) {
 				ImGui::TableNextRow();
@@ -305,16 +307,36 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 			p.load(*p.get_module());
 			ctx.paused = paused_old;
 		}
-		if (!ctx.paused)
-			sel = order;
-		if (ImGui::SliderInt("Pattern", &sel, 0, static_cast<int>(p.get_module()->get_patterns().size() - 1))) {
-			std::lock_guard<std::mutex> g(ctx.mut);
-			bool paused_old = ctx.paused;
-			ctx.paused = true;
-			AweXM::Pattern::Cell dummy1;
-			AweXM::Player::ChannelState dummy2;
-			AweXM::Effects::PositionJump().do_tick0(*ctx.p, dummy1, dummy2, sel, 0, 0);
-			ctx.paused = paused_old;
+		
+		ImGui::SeparatorText("Pattern order table");
+
+		bool po = ImGui::BeginChild("POT", ImVec2(0, 0), 0, ImGuiWindowFlags_HorizontalScrollbar);
+		defer {
+			ImGui::EndChild();
+		};
+		if (po) {
+			for (size_t i = 0; i < mod.get_song_length(); ++i) {
+				bool pat_ok = i == song_pos;
+				//if (pat_ok)
+				//	ImGui::SetScrollHereX();
+				if (!pat_ok)
+					ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(.4f, .4f, .4f, 1.f));
+				defer {
+					if (!pat_ok)
+						ImGui::PopStyleColor();
+				};
+				if (ImGui::Button((std::to_string(pot[i]) + "###POT" + std::to_string(i)).c_str())) {
+					std::lock_guard<std::mutex> g(ctx.mut);
+					bool paused_old = ctx.paused;
+					ctx.paused = true;
+					AweXM::Pattern::Cell dummy1;
+					AweXM::Player::ChannelState dummy2;
+					AweXM::Effects::PositionJump().do_tick0(*ctx.p, dummy1, dummy2, i, 0, 0);
+					ctx.paused = paused_old;
+				}
+				if (i + 1 < pot.size())
+					ImGui::SameLine();
+			}
 		}
 	}
 }
