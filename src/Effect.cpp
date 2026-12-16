@@ -186,7 +186,7 @@ EFF_TICK0(Retrigger) {
 	DO_REST();
 }
 EFF_REST(Retrigger) {
-	if (y == 0 || p.tick % y == 0) {
+	if (y == 0 || p.get_tick() % y == 0) {
 		out.loop_dir = +1;
 		out.sample_pos = 0;
 	}
@@ -208,7 +208,7 @@ EFF_TICK0(NoteCut) {
 	DO_REST();
 }
 EFF_REST(NoteCut) {
-	if (p.tick == y)
+	if (p.get_tick() == y)
 		out.volume = 0;
 }
 

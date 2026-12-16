@@ -7,8 +7,6 @@
 namespace AweXM::Effects {
 	class PositionJump;
 	class PatternBreak;
-	class Retrigger;
-	class NoteCut;
 	class PatternDelay;
 	class SetSpeed;
 	class SetGlobalVolume;
@@ -87,8 +85,6 @@ public:
 
 	friend class Effects::PositionJump;
 	friend class Effects::PatternBreak;
-	friend class Effects::Retrigger;
-	friend class Effects::NoteCut;
 	friend class Effects::PatternDelay;
 	friend class Effects::SetSpeed;
 	friend class Effects::SetGlobalVolume;
