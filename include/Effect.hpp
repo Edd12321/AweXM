@@ -129,7 +129,7 @@ public:
 
 std::ostream &operator<<(std::ostream&, VolumeEffect const&);
 
-#define AWEXM_DECL_VOLEFF(Name, fret, gret, hret, MEM, D1, D2, T1, T2)                                      \
+#define AWEXM_DECL_VOLEFF(Name, fret, gret, hret, MEM, D1, D2, T1, T2)  \
     class Name : public VolumeEffect {                                  \
     private:                                                            \
         byte f([[maybe_unused]] byte V,  [[maybe_unused]] byte Vx,      \

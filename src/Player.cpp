@@ -71,19 +71,17 @@ void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &ou
 			out.cell.instrument = cell.instrument;
 		out.rxy_counter = 0;
 	}
-	if (cell.note == 97)
-		out.active = false;
+	const auto &I = m->get_instruments();
 	if (1 <= cell.note && cell.note <= 96) {
+		out.v_fade = 65535;
 		out.cell.note = cell.note;
 
 		if (!portamento) {
 			out.vibrato_played =  false;
 			out.vibrato_idx    = 0;
-			// out.sample      = nullptr;
 			out.loop_dir       = +1;
 			out.sample_pos     =  0;
 	
-			const auto &I = m->get_instruments();
 			if (out.cell.instrument && out.cell.instrument <= I.size()) {
 				const auto &S = I[out.cell.instrument - 1].get_samples();
 				auto s_idx = I[out.cell.instrument - 1].get_sample_keymap_assignments()[cell.note - 1];
@@ -102,6 +100,11 @@ void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &ou
 		}
 		if (out.sample)
 			out.active = true;
+	} else if (cell.note == 97) {
+		if (out.cell.instrument && out.cell.instrument <= I.size()) {
+			out.v_fade = 65534;
+			out.faderate = I[out.cell.instrument - 1].get_volume_fadeout();
+		} else out.active = false;
 	}
 	if (cell.instrument && out.sample) {
 		out.volume = out.sample->get_volume();
@@ -146,13 +149,7 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 		double L = 0, R = 0;
 		for (size_t j = 0; j < chst.size(); ++j) {
 			auto &ch = chst[j];
-			if (!ch.active || !ch.sample) {
-				if (out[i].size() > 2)
-					out[i][j + 2] = 0;
-				continue;
-			}
-			if (ch.sample->get_data().empty()) {
-				ch.active = false;
+			if (!ch.active || !ch.sample || ch.sample->get_data().empty()) {
 				if (out[i].size() > 2)
 					out[i][j + 2] = 0;
 				continue;
@@ -161,22 +158,7 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 			auto loop_end   = ch.sample->get_sample_loop_length();
 			auto loop_type  = ch.sample->get_loop_type();
 			auto sample_end = loop_start + loop_end;
-			auto sample_pos = static_cast<size_t>(std::max(0., std::floor(ch.sample_pos)));
-			sample_pos = std::min(sample_pos, ch.sample->get_data().size() - 1);
-
-
-			// mixare
-			double P = ch.panning / 256.;
-			double O = ch.sample->get_data()[sample_pos] * (ch.volume / 64.);
-			if (!ch.txy_note_on)
-				O = 0;
-			L += O * (global_volume / 64.) * std::sqrt(1. - P);
-			R += O * (global_volume / 64.) * std::sqrt(P);
-			if (out[i].size() > 2)
-				out[i][j + 2] = static_cast<sword>(std::min(std::max(-32768L, std::lround(O)), 32767L));
-
-			// avansare in sample in fct de viteza
-			ch.sample_pos += ch.loop_dir * period2freq(ch.period + ch.p_temp , m->get_linear()) / rate;
+			const auto &sample = ch.sample->get_data();
 
 			// looping
 			switch (loop_type) {
@@ -186,7 +168,7 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 				break;
 
 			case Sample::loop_type::NO_LOOP:
-				if (static_cast<size_t>(ch.sample_pos) >= ch.sample->get_data().size())
+				if (static_cast<size_t>(ch.sample_pos) >= sample.size())
 					ch.active = false;
 				break;
 			
@@ -201,6 +183,20 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 				}
 				break;
 			}
+
+			// mixare
+			double P = ch.panning / 256.;
+			double O = 0;
+			if (ch.txy_note_on && ch.active
+			&&  ch.sample_pos >= 0 && static_cast<size_t>(ch.sample_pos) < sample.size())
+				O = sample[static_cast<size_t>(ch.sample_pos)] * (ch.volume / 64.) * (ch.v_fade / 65535.);
+			L += O * (global_volume / 64.) * std::sqrt(1. - P);
+			R += O * (global_volume / 64.) * std::sqrt(P);
+			if (out[i].size() > 2)
+				out[i][j + 2] = static_cast<sword>(std::min(std::max(-32768L, std::lround(O)), 32767L));
+
+			// avansare in sample in fct de viteza
+			ch.sample_pos += ch.loop_dir * period2freq(ch.period + ch.p_temp , m->get_linear()) / rate;
 		}
 		double nc = m->get_number_of_channels();
 		out[i][0] = static_cast<sword>(std::min(std::max(-32768L, std::lround(L / nc)), 32767L));
@@ -233,7 +229,12 @@ void Player::advance() {
 			|| (state.cell.effect_type == 5));
 
 		state.p_temp = 0;
-
+		if (state.v_fade < 65535) {
+			if (state.v_fade < 2 * state.faderate) {
+				state.v_fade = 0;
+				state.active = false;
+			} else state.v_fade -= 2 * state.faderate;
+		}
 		//
 		// efecte #1 (vol)
 		//

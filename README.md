@@ -34,7 +34,10 @@ Cool tracks I recommend testing this player with:
 - Drozerix vs LHS [#1](https://modarchive.org/index.php?request=view_by_moduleid&query=176125) and [#2](https://modarchive.org/index.php?request=view_by_moduleid&query=174244);
 - [LHS' Reloaded Installer Collection](https://demozoo.org/sceners/11387/);
 - [Kenet & Rez - Unreeeal Superhero 3](https://modarchive.org/index.php?request=view_by_moduleid&query=149252);
+- [Dubmood - Afterburner](https://demozoo.org/music/102796/);
 - [Dubmood - Insert No Coins](https://modarchive.org/index.php?request=view_by_moduleid&query=182917);
+- [Dubmood - Oh YM2149 Sexy Thing!](https://demozoo.org/music/102823/);
+- [Dubmood - The Scene Is Dead](https://demozoo.org/music/352650/);
 - [Dubmood - Track Tracking](https://demozoo.org/music/342096/);
 - [Fearofdark - Surfin' Down A Sine Wave](https://modarchive.org/index.php?request=view_by_moduleid&query=169104);
 - [Fearofdark - Influenza](https://modarchive.org/index.php?request=view_by_moduleid&query=168914);

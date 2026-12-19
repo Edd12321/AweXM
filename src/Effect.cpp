@@ -239,6 +239,7 @@ EFF_TICK0(KeyOff) {
 }
 EFF_REST(KeyOff) {
 	if (xx == p.get_tick())
+		// wip make this fadeout too
 		out.active = false;
 }
 

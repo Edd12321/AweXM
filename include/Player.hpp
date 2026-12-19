@@ -53,7 +53,7 @@ public:
 		double sample_pos{};
 
 		double period{}, target_period{}, p_temp{};
-		word volume{};
+		word volume{}, v_fade{65535}, faderate{};
 		byte panning{};
 
 		int e6x_counter = 0;

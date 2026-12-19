@@ -69,6 +69,9 @@ size_t Instrument::get_panning_loop_start_point() const noexcept {
 size_t Instrument::get_panning_loop_end_point() const noexcept {
 	return h.volume_loop_end_point;
 }
+word Instrument::get_volume_fadeout() const noexcept {
+	return h.volume_fadeout;
+}
 
 ostream &operator<<(ostream &out, const Instrument &rhs) {
 	out << "(Instrument " << rhs.get_name() << ")\n";

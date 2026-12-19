@@ -28,6 +28,7 @@ public:
 	[[nodiscard]] size_t get_panning_sustain_point() const noexcept;
 	[[nodiscard]] size_t get_panning_loop_start_point() const noexcept;
 	[[nodiscard]] size_t get_panning_loop_end_point() const noexcept;
+	[[nodiscard]] word get_volume_fadeout() const noexcept;
 
 	friend ostream &operator<<(ostream&, const Instrument&);
 };
