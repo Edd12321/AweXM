@@ -14,8 +14,9 @@ double linterp(vector<EnvPoint> const &env, double T, double def) {
 	if (T <= env.front().x) return env.front().y;
 	if (T >= env.back().x) return env.back().y;
 	for (size_t i = 1; i < env.size(); ++i) {
-		double x1 = env[i].x, y1 = env[i].y;
+		double x1 = env[i].x;
 		if (T <= x1) {
+			double y1 = env[i].y;
 			double x0 = env[i - 1].x, y0 = env[i - 1].y;
 			return (y1 - y0) / (x1 - x0) * (T - x0) + y0;
 		}
