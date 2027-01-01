@@ -330,8 +330,8 @@ void main_gui(AweXM::Module &mod, AweXM::Player &p, MiniCtx &ctx, GLFWwindow *wi
 					bool paused_old = ctx.paused;
 					ctx.paused = true;
 					AweXM::Pattern::Cell dummy1;
-					AweXM::Player::ChannelState dummy2;
-					AweXM::Effects::PositionJump().do_tick0(*ctx.p, dummy1, dummy2, i, 0, 0);
+					auto eff = AweXM::Effects::PositionJump();
+					(*ctx.p).runeff0(eff, dummy1, 0, static_cast<int>(i), 0, 0);
 					ctx.paused = paused_old;
 				}
 				if (i + 1 < pot.size())

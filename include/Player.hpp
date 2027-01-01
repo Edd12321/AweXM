@@ -4,19 +4,13 @@
 #include "Pattern.hpp"
 #include "util.hpp"
 
-namespace AweXM::Effects {
-	class PositionJump;
-	class PatternBreak;
-	class PatternDelay;
-	class SetSpeed;
-	class SetGlobalVolume;
-	class GlobalVolumeSlide;
-	class LoopPattern;
-
-	class Effect;
-}
-
 namespace AweXM {
+
+namespace Effects {
+
+class Effect;
+
+}
 
 class Player {
 private:
@@ -24,22 +18,6 @@ private:
 	bool nice_mode = false;
 
 	double frames_til_tick{};
-
-	size_t tick{};
-	// word   pattern{};
-	word   row{};
-	byte   song_pos{};
-	byte   new_song_pos{1};
-
-	word   bpm{};
-	word   tempo{};
-	word   global_volume{64};
-
-	bool   first_tick{true};
-	bool   pattern_break{false};
-	bool   row_jump{false};
-	byte   row_jump_target{};
-	byte   repeat_row{};
 
 	// for homework #2
 	array<shared_ptr<Effects::Effect>, 64> effs{};
@@ -70,7 +48,27 @@ public:
 		const Sample *sample = nullptr;
 		sbyte   loop_dir = +1;
 	};
+	struct GlobalState {
+		size_t tick{};
+		// word   pattern{};
+		word   row{};
+		byte   song_pos{};
+		byte   new_song_pos{1};
+
+		word   bpm{};
+		word   tempo{};
+		word   global_volume{64};
+
+		bool   first_tick{true};
+		bool   pattern_break{false};
+		bool   row_jump{false};
+		byte   row_jump_target{};
+		byte   repeat_row{};
+
+		bool   linear{true};
+	};
 private:
+	GlobalState global_state;
 	vector<ChannelState> chst;
 public:
 	void load(const Module &md);
@@ -78,18 +76,12 @@ public:
 
 	[[nodiscard]] byte get_song_pos() const noexcept;
 	[[nodiscard]] word get_row() const noexcept;
-	[[nodiscard]] size_t get_tick() const noexcept;
 	[[nodiscard]] const Module *get_module() const noexcept;
-	[[nodiscard]] bool is_first_tick() const noexcept;
 	void make_nice() noexcept;
 
-	friend class Effects::PositionJump;
-	friend class Effects::PatternBreak;
-	friend class Effects::PatternDelay;
-	friend class Effects::SetSpeed;
-	friend class Effects::SetGlobalVolume;
-	friend class Effects::GlobalVolumeSlide;
-	friend class Effects::LoopPattern;
+	//void runeff(Effects::Effect&, Pattern::Cell&, size_t, int, int, int);
+	void runeff0(Effects::Effect&, Pattern::Cell&, size_t, int, int, int);
+	//void runeff_rest(Effects::Effect&, Pattern::Cell&, size_t, int, int, int);
 
 	void play(size_t framecnt = 512, double rate = 48000, bool nice = false);
 	void render(vector<vector<sword>>&, size_t, double rate);

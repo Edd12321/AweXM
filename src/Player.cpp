@@ -9,26 +9,30 @@ namespace AweXM {
 // impl area
 //
 [[nodiscard]] byte Player::get_song_pos() const noexcept {
-	return song_pos;
+	return global_state.song_pos;
 }
 [[nodiscard]] word Player::get_row() const noexcept {
-	return row;
-}
-[[nodiscard]] size_t Player::get_tick() const noexcept {
-	return tick;
+	return global_state.row;
 }
 [[nodiscard]] const Module *Player::get_module() const noexcept {
 	return m;
 }
-[[nodiscard]] bool Player::is_first_tick() const noexcept {
-	return first_tick;
+//void Player::runeff(Effects::Effect &eff, Pattern::Cell &cell, size_t i, int xx, int x, int y) {
+//	eff.run(global_state, cell, chst[i], xx, x, y); 
+//}
+void Player::runeff0(Effects::Effect &eff, Pattern::Cell &cell, size_t i, int xx, int x, int y) {
+	eff.do_tick0(global_state, cell, chst[i], xx, x, y); 
 }
+//void Player::runeff_rest(Effects::Effect &eff, Pattern::Cell &cell, size_t i, int xx, int x, int y) {
+//	eff.do_rest(global_state, cell, chst[i], xx, x, y); 
+//}
 
 void Player::load(const Module &md) {
 	*this = Player();
 	m = &md;
-	bpm = md.get_default_bpm();
-	tempo = md.get_default_tempo();
+	global_state.bpm = md.get_default_bpm();
+	global_state.tempo = md.get_default_tempo();
+	global_state.linear = md.get_linear();
 	chst.clear();
 	chst.resize(md.get_number_of_channels());
 }
@@ -95,7 +99,7 @@ void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &ou
 				out.period  = note2period(
 						cell.note - 1 + out.sample->get_relative_note_number(),
 						out.sample->get_finetune(),
-						m->get_linear());
+						global_state.linear);
 			}
 		}
 		if (out.sample)
@@ -144,7 +148,7 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 		// => n = 2.5*rate/bpm
 		if (frames_til_tick <= 0.) {
 			advance();
-			frames_til_tick += 2.5 * rate / bpm;
+			frames_til_tick += 2.5 * rate / global_state.bpm;
 		}
 		double L = 0, R = 0;
 		for (size_t j = 0; j < chst.size(); ++j) {
@@ -190,13 +194,13 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 			if (ch.txy_note_on && ch.active
 			&&  ch.sample_pos >= 0 && static_cast<size_t>(ch.sample_pos) < sample.size())
 				O = sample[static_cast<size_t>(ch.sample_pos)] * (ch.volume / 64.) * (ch.v_fade / 65535.);
-			L += O * (global_volume / 64.) * std::sqrt(1. - P);
-			R += O * (global_volume / 64.) * std::sqrt(P);
+			L += O * (global_state.global_volume / 64.) * std::sqrt(1. - P);
+			R += O * (global_state.global_volume / 64.) * std::sqrt(P);
 			if (out[i].size() > 2)
 				out[i][j + 2] = static_cast<sword>(std::min(std::max(-32768L, std::lround(O)), 32767L));
 
 			// avansare in sample in fct de viteza
-			ch.sample_pos += ch.loop_dir * period2freq(ch.period + ch.p_temp , m->get_linear()) / rate;
+			ch.sample_pos += ch.loop_dir * period2freq(ch.period + ch.p_temp , global_state.linear) / rate;
 		}
 		double nc = m->get_number_of_channels();
 		out[i][0] = static_cast<sword>(std::min(std::max(-32768L, std::lround(L / nc)), 32767L));
@@ -209,20 +213,20 @@ void Player::advance() {
 		return;
 
 	const auto &pot = m->get_pattern_order_table();
-	const auto &T = m->get_patterns()[pot[song_pos]].get_table();
-	if (nice_mode && first_tick)
+	const auto &T = m->get_patterns()[pot[global_state.song_pos]].get_table();
+	if (nice_mode && global_state.first_tick)
 		std::cerr << " | ";
 	for (size_t i = 0; i < chst.size(); ++i) {
 		auto &state = chst[i];
-		if (nice_mode && first_tick)
+		if (nice_mode && global_state.first_tick)
 			std::cerr << state.cell << " | ";
-		if (first_tick) {
-			state.cell = T[row][i];
-			state.cell.effect_type = T[row][i].effect_type;
-			state.cell.effect_parameter = T[row][i].effect_parameter;
+		if (global_state.first_tick) {
+			state.cell = T[global_state.row][i];
+			state.cell.effect_type = T[global_state.row][i].effect_type;
+			state.cell.effect_parameter = T[global_state.row][i].effect_parameter;
 		}
 
-		if (first_tick)
+		if (global_state.first_tick)
 			process_cell_tick0_init(state.cell, state,
 			   (state.cell.volume_column_byte & 0xF0) == 0xF0
 			|| (state.cell.effect_type == 3)
@@ -242,7 +246,7 @@ void Player::advance() {
 		auto voleff = Effects::Vol::dispatch_voleff(V);
 		if (voleff) {
 			auto ptr = voleff.get();
-			ptr->run(*this, state.cell, state, V, Vx);
+			ptr->run(global_state, state.cell, state, V, Vx);
 			if (!nice_mode && Vx > 0x50)
 				std::cerr << "Detected volume column effect ("
 			              << volumecol2str(V) << ", " << *ptr << ")\n";
@@ -265,7 +269,7 @@ void Player::advance() {
 		effs[i] = Effects::dispatch_eff(E, x);
 		if (effs[i]) {
 			auto ptr = effs[i].get();
-			ptr->run(*this, state.cell, state, xx, x, y);
+			ptr->run(global_state, state.cell, state, xx, x, y);
 			auto try_E = dynamic_cast<const Effects::E_Effect*>(ptr);
 			if (try_E && !nice_mode)
 				std::cerr << "Detected E-effect (E" << *try_E << ")\n";
@@ -273,36 +277,35 @@ void Player::advance() {
 		} else if (!nice_mode)
 			std::cerr << "Unimplemented effect " << (char)E << byte2hexstr(x)[1] << '\n';
 	}
-	if (nice_mode && first_tick)
+	if (nice_mode && global_state.first_tick)
 		std::cerr << '\n';
 
 	// from pollak.thebe.de/b/the-xm-format:
-	first_tick = false;
-	if (++tick >= tempo) {
-		tick = 0;
-		if (repeat_row > 0)
-			--repeat_row;
+	global_state.first_tick = false;
+	if (++global_state.tick >= global_state.tempo) {
+		global_state.tick = 0;
+		if (global_state.repeat_row > 0) --global_state.repeat_row;
 		else {
-			first_tick = true;
-			if (++row >= T.size())
-				pattern_break = true;
+			global_state.first_tick = true;
+			if (++global_state.row >= T.size())
+				global_state.pattern_break = true;
 		}
-		if (row_jump || pattern_break) {
-			row = row_jump_target;
-			row_jump_target = 0; // bug E6x
+		if (global_state.row_jump || global_state.pattern_break) {
+			global_state.row = global_state.row_jump_target;
+			global_state.row_jump_target = 0; // bug E6x
 		}
-		if (pattern_break) {
+		if (global_state.pattern_break) {
 			if (nice_mode)
 				std::cerr << cursor_bottom_left;
-			song_pos = new_song_pos;
-			if (song_pos >= m->get_song_length())
-				song_pos = m->get_restart_position();
-			new_song_pos = song_pos + 1;
-			row_jump_target = 0;
+			global_state.song_pos = global_state.new_song_pos;
+			if (global_state.song_pos >= m->get_song_length())
+				global_state.song_pos = m->get_restart_position();
+			global_state.new_song_pos = global_state.song_pos + 1;
+			global_state.row_jump_target = 0;
 		}
-		if (row >= T.size())
-			row = 0; // bug play garbage
-		row_jump = pattern_break = false;
+		if (global_state.row >= T.size())
+			global_state.row = 0; // bug play garbage
+		global_state.row_jump = global_state.pattern_break = false;
 	}
 }
 

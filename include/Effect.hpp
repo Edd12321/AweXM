@@ -14,10 +14,10 @@ namespace AweXM::Effects {
 class Effect {
 private:
 public:
-	virtual void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0; 
-	virtual void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0;
-	void run(Player& p, Pattern::Cell& cell, Player::ChannelState& out, byte xx, byte x, byte y) {
-		if (p.is_first_tick()) do_tick0(p, cell, out, xx, x, y);
+	virtual void do_tick0(Player::GlobalState&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0; 
+	virtual void do_rest(Player::GlobalState&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) = 0;
+	void run(Player::GlobalState& p, Pattern::Cell& cell, Player::ChannelState& out, byte xx, byte x, byte y) {
+		if (p.first_tick) do_tick0(p, cell, out, xx, x, y);
 		else do_rest(p, cell, out, xx, x, y);
 	}
 	[[nodiscard]] virtual unique_ptr<Effect> clone() const = 0;
@@ -27,17 +27,17 @@ public:
 
 std::ostream &operator<<(std::ostream&, const Effect&);
 
-#define AWEXM_DECL_EFF_B(Base, Name)                                                              \
-    class Name : public Base {                                                                    \
-    public:                                                                                       \
-        void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override; \
-        void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override;  \
-        [[maybe_unused]] unique_ptr<Effect> clone() const override {                              \
-            return make_unique<Name>(*this);                                                      \
-        }                                                                                         \
-        void display(std::ostream &out) const override {                                          \
-            out << #Name;                                                                         \
-        }                                                                                         \
+#define AWEXM_DECL_EFF_B(Base, Name)                                                                           \
+    class Name : public Base {                                                                                 \
+    public:                                                                                                    \
+        void do_tick0(Player::GlobalState&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override; \
+        void do_rest(Player::GlobalState&, Pattern::Cell&, Player::ChannelState&, byte, byte, byte) override;  \
+        [[maybe_unused]] unique_ptr<Effect> clone() const override {                                           \
+            return make_unique<Name>(*this);                                                                   \
+        }                                                                                                      \
+        void display(std::ostream &out) const override {                                                       \
+            out << #Name;                                                                                      \
+        }                                                                                                      \
     };
 
 #define AWEXM_DECL_EFF(Name) AWEXM_DECL_EFF_B(Effect, Name)
@@ -122,9 +122,9 @@ public:
 	[[nodiscard]] virtual unique_ptr<VolumeEffect> clone() const = 0;
 	void display(std::ostream&) const;
 
-	void run(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte);
-	void do_tick0(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte);
-	void do_rest(Player&, Pattern::Cell&, Player::ChannelState&, byte, byte);
+	void run(Player::GlobalState&, Pattern::Cell&, Player::ChannelState&, byte, byte);
+	void do_tick0(Player::GlobalState&, Pattern::Cell&, Player::ChannelState&, byte, byte);
+	void do_rest(Player::GlobalState&, Pattern::Cell&, Player::ChannelState&, byte, byte);
 };
 
 std::ostream &operator<<(std::ostream&, VolumeEffect const&);

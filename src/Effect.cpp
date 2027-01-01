@@ -2,13 +2,13 @@
 #include "Pattern.hpp"
 #include "Player.hpp"
 #include "util.hpp"
-#define EFF_TICK0(Effect) void Effect::do_tick0([[maybe_unused]] Player &p,                 \
+#define EFF_TICK0(Effect) void Effect::do_tick0([[maybe_unused]] Player::GlobalState &p,    \
                                                 [[maybe_unused]] Pattern::Cell &cell,       \
                                                 [[maybe_unused]] Player::ChannelState &out, \
                                                 [[maybe_unused]] byte xx,                   \
                                                 [[maybe_unused]] byte x,                    \
                                                 [[maybe_unused]] byte y)
-#define EFF_REST(Effect) void Effect::do_rest([[maybe_unused]] Player &p,                 \
+#define EFF_REST(Effect) void Effect::do_rest([[maybe_unused]] Player::GlobalState &p,    \
                                               [[maybe_unused]] Pattern::Cell &cell,       \
                                               [[maybe_unused]] Player::ChannelState &out, \
                                               [[maybe_unused]] byte xx,                   \
@@ -88,7 +88,7 @@ EFF_TICK0(TonePortamento) {
 	out.target_period = note2period(
 		cell.note - 1 + out.sample->get_relative_note_number(),
 		out.sample->get_finetune(),
-		p.get_module()->get_linear());
+		p.linear);
 }
 EFF_REST(TonePortamento) {
 	if (out.period > out.target_period)
@@ -186,7 +186,7 @@ EFF_TICK0(Retrigger) {
 	DO_REST();
 }
 EFF_REST(Retrigger) {
-	if (y == 0 || p.get_tick() % y == 0) {
+	if (y == 0 || p.tick % y == 0) {
 		out.loop_dir = +1;
 		out.sample_pos = 0;
 	}
@@ -208,7 +208,7 @@ EFF_TICK0(NoteCut) {
 	DO_REST();
 }
 EFF_REST(NoteCut) {
-	if (p.get_tick() == y)
+	if (p.tick == y)
 		out.volume = 0;
 }
 
@@ -238,7 +238,7 @@ EFF_TICK0(KeyOff) {
 	DO_REST();
 }
 EFF_REST(KeyOff) {
-	if (xx == p.get_tick())
+	if (xx == p.tick)
 		// wip make this fadeout too
 		out.active = false;
 }
@@ -247,14 +247,14 @@ EFF_TICK0(Arpeggio) {
 }
 EFF_REST(Arpeggio) {
 	auto off = 0;
-	switch (p.get_tick() % 3) {
+	switch (p.tick % 3) {
 	case 0: break;
 	case 1: off = x; break;
 	case 2: off = y; break;
 	}
 	if (!out.sample)
 		return;
-	if (p.get_module()->get_linear()) {
+	if (p.linear) {
 		// p + p_temp = 7680 - 64 * (n + off) - f / 2
 		// p = 7680 - 64 * n - f / 2
 		// .: p_temp = -64 * off;
@@ -384,12 +384,12 @@ void VolumeEffect::display(std::ostream &out) const {
 	out << " (V)";
 }
 
-void VolumeEffect::run(Player &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
-	if (p.is_first_tick())
+void VolumeEffect::run(Player::GlobalState &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
+	if (p.first_tick)
 		do_tick0(p, cell, out, V, Vx);
 	else do_rest(p, cell, out, V, Vx);
 }
-void VolumeEffect::do_tick0(Player &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
+void VolumeEffect::do_tick0(Player::GlobalState &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
 	if (t1) {
 		effmem(out, Vx);
 		e->do_tick0(p, cell, out,
@@ -398,7 +398,7 @@ void VolumeEffect::do_tick0(Player &p, Pattern::Cell &cell, Player::ChannelState
 			h(V, Vx, xx_, x_, y_));
 	}
 }
-void VolumeEffect::do_rest(Player &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
+void VolumeEffect::do_rest(Player::GlobalState &p, Pattern::Cell &cell, Player::ChannelState &out, byte V, byte Vx) {
 	if (t2) {
 		effmem(out, Vx);
 		e->do_rest(p, cell, out,
