@@ -9,14 +9,14 @@ array<double(*)(size_t), 3> wave = {
 	[](size_t i) { return i < 32 ? 1. : -1.; }
 };
 
-double linterp(vector<pair<sword, sword>> const &env, double T, double def) {
+double linterp(vector<EnvPoint> const &env, double T, double def) {
 	if (env.empty()) return def;
-	if (T <= env.front().first) return env.front().second;
-	if (T >= env.back().first) return env.back().second;
+	if (T <= env.front().x) return env.front().y;
+	if (T >= env.back().x) return env.back().y;
 	for (size_t i = 1; i < env.size(); ++i) {
-		double x1 = env[i].first, y1 = env[i].second;
+		double x1 = env[i].x, y1 = env[i].y;
 		if (T <= x1) {
-			double x0 = env[i - 1].first, y0 = env[i - 1].second;
+			double x0 = env[i - 1].x, y0 = env[i - 1].y;
 			return (y1 - y0) / (x1 - x0) * (T - x0) + y0;
 		}
 	}

@@ -101,7 +101,9 @@ void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &ou
 						cell.note - 1 + out.sample->get_relative_note_number(),
 						out.sample->get_finetune(),
 						global_state.linear);
-				out.env_tick = 0;
+				
+				out.Penv_tick = out.Venv_tick = 0;
+				out.key_off = false;
 			}
 		}
 		if (out.sample)
@@ -110,6 +112,7 @@ void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &ou
 		if (out.cell.instrument && out.cell.instrument <= I.size()) {
 			out.v_fade = 65534;
 			out.faderate = I[out.cell.instrument - 1].get_volume_fadeout();
+			out.key_off = true;
 		} else out.active = false;
 	}
 	if (cell.instrument && out.sample) {
@@ -196,14 +199,15 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 			if (ch.txy_note_on && ch.active
 			&&  ch.sample_pos >= 0 && static_cast<size_t>(ch.sample_pos) < sample.size()) {
 				O = sample[static_cast<size_t>(ch.sample_pos)] * (ch.volume / 64.) * (ch.v_fade / 65535.);
-				auto T = static_cast<double>(ch.env_tick);
+				auto Tv = static_cast<double>(ch.Venv_tick);
+				auto Tp = static_cast<double>(ch.Penv_tick);
 				if (ch.inst->get_volume_type() & 1) {
 					const auto &Venv = ch.inst->get_volume_envelope();
-					O *= linterp(Venv, T, 64) / 64;
+					O *= linterp(Venv, Tv, 64) / 64;
 				}
 				if (ch.inst->get_panning_type() & 1) {
 					const auto &Penv = ch.inst->get_panning_envelope();
-					P += (linterp(Penv, T, 32) - 32) * (128 - std::abs(P - 128)) / 32;
+					P += (linterp(Penv, Tp, 32) - 32) * (128 - std::abs(P - 128)) / 32;
 				}
 			}
 			P = std::min(std::max(0., P / 255), 1.);
@@ -291,7 +295,31 @@ void Player::advance() {
 		} else if (!nice_mode)
 			std::cerr << "Unimplemented effect " << (char)E << byte2hexstr(x)[1] << '\n';
 
-		++state.env_tick;
+		if (state.inst) {
+			const auto &Penv = state.inst->get_panning_envelope();
+			const auto &Venv = state.inst->get_volume_envelope();
+			auto Pidx = static_cast<int>(state.inst->get_panning_sustain_point());
+			auto Vidx = static_cast<int>(state.inst->get_volume_sustain_point());
+		
+			auto wanna_sustain = [](const vector<EnvPoint> &env, size_t tick, int match) {
+				for (const auto &it : env)
+					if (it.idx == match)
+						return tick >= it.x;
+				return false;
+			};
+			auto Ptype = state.inst->get_panning_type();
+			auto Vtype = state.inst->get_volume_type();
+			if (Ptype & 1) {
+				bool hold = (Ptype & 2) && !state.key_off && wanna_sustain(Penv, state.Penv_tick, Pidx);
+				if (!hold)
+					++state.Penv_tick;
+			}
+			if (Vtype & 1) {
+				bool hold = (Vtype & 2) && !state.key_off && wanna_sustain(Venv, state.Venv_tick, Vidx);
+				if (!hold)
+					++state.Venv_tick;
+			}
+		}
 	}
 	if (nice_mode && global_state.first_tick)
 		std::cerr << '\n';

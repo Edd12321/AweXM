@@ -29,11 +29,12 @@ public:
 		word memory['Z' + 1][4] = {};
 
 		double sample_pos{};
-		size_t env_tick{};
+		size_t Venv_tick{}, Penv_tick{};
 
 		double period{}, target_period{}, p_temp{};
 		word volume{}, v_fade{65535}, faderate{};
 		byte panning{};
+		bool key_off{false};
 
 		int e6x_counter = 0;
 		int e6x_target_song_pos = -1, e6x_target_row = -1;

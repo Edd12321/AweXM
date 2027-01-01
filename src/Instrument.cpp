@@ -16,11 +16,11 @@ Instrument::Instrument(const BinInstrument &i) : h(i.instrument_header) {
 	const auto &P = h.points_for_panning_envelope;
 	const auto &V = h.points_for_volume_envelope;
 	for (int j = 0; j < std::min(12, np); ++j)
-		pan_env[j] = {P[2 * j], P[2 * j + 1]};
+		pan_env[j] = {P[2 * j], P[2 * j + 1], j};
 	for (int j = 0; j < std::min(12, nv); ++j)
-		vol_env[j] = {V[2 * j], V[2 * j + 1]};
-	auto sorter = [](pair<sword, sword> const &lhs, pair<sword, sword> const &rhs) {
-		return lhs.first <= rhs.first;
+		vol_env[j] = {V[2 * j], V[2 * j + 1], j};
+	auto sorter = [](EnvPoint const &lhs, EnvPoint const &rhs) {
+		return lhs.x < rhs.x;
 	};
 	std::sort(pan_env.begin(), pan_env.end(), sorter);
 	std::sort(vol_env.begin(), vol_env.end(), sorter);
@@ -49,10 +49,10 @@ const vector<Sample> &Instrument::get_samples() const noexcept {
 const array<byte, 96> &Instrument::get_sample_keymap_assignments() const noexcept {
 	return h.sample_keymap_assignments;
 }
-vector<pair<sword, sword>> const &Instrument::get_volume_envelope() const noexcept {
+vector<EnvPoint> const &Instrument::get_volume_envelope() const noexcept {
 	return vol_env;
 }
-vector<pair<sword, sword>> const &Instrument::get_panning_envelope() const noexcept {
+vector<EnvPoint> const &Instrument::get_panning_envelope() const noexcept {
 	return pan_env;
 }
 /*
@@ -90,7 +90,7 @@ ostream &operator<<(ostream &out, const Instrument &rhs) {
 
 	out << "Panning Env:";
 	for (const auto &it : rhs.get_panning_envelope())
-		out << " (" << it.first << ", " << it.second << ')';
+		out << " (" << it.x << ", " << it.y << ')';
 	out << '\n';
 	out << "Panning sustain point: " << rhs.get_panning_sustain_point() << '\n';
 	out << "Panning loop start point: " << rhs.get_panning_loop_start_point() << '\n';
@@ -98,7 +98,7 @@ ostream &operator<<(ostream &out, const Instrument &rhs) {
 	
 	out << "Volume Env:";
 	for (const auto &it : rhs.get_volume_envelope())
-		out << " (" << it.first << ", " << it.second << ')';
+		out << " (" << it.x << ", " << it.y << ')';
 	out << '\n';
 	out << "Volume sustain point: " << rhs.get_volume_sustain_point() << '\n';
 	out << "Volume loop start point: " << rhs.get_volume_loop_start_point() << '\n';

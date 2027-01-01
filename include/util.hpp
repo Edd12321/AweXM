@@ -63,7 +63,11 @@ string arr2str(const array<T, n> &arr) {
 	return { arr.begin(), std::find(arr.begin(), arr.end(), '\0') };
 }
 
-double linterp(vector<pair<sword, sword>> const&, double, double);
+struct EnvPoint {
+	word x, y;
+	int idx;
+};
+double linterp(vector<EnvPoint> const&, double, double);
 
 static constexpr char cursor_bottom_left[] = "\033[2J\033[999;1H";
 

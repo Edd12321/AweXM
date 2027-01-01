@@ -10,7 +10,7 @@ class Instrument {
 private:
 	BinInstrumentHeader h;
 	vector<Sample> vs;
-	vector<pair<sword, sword>> pan_env, vol_env;
+	vector<EnvPoint> pan_env, vol_env;
 public:
 	explicit Instrument(const BinInstrument&);
 	
@@ -20,8 +20,8 @@ public:
 
 	[[nodiscard]] byte get_panning_type() const noexcept;
 	[[nodiscard]] byte get_volume_type() const noexcept;
-	[[nodiscard]] vector<pair<sword, sword>> const &get_volume_envelope() const noexcept;
-	[[nodiscard]] vector<pair<sword, sword>> const &get_panning_envelope() const noexcept;
+	[[nodiscard]] vector<EnvPoint> const &get_volume_envelope() const noexcept;
+	[[nodiscard]] vector<EnvPoint> const &get_panning_envelope() const noexcept;
 	//[[nodiscard]] size_t get_number_of_volume_points() const noexcept;
 	//[[nodiscard]] size_t get_number_of_panning_points() const noexcept;
 	[[nodiscard]] size_t get_volume_sustain_point() const noexcept;
