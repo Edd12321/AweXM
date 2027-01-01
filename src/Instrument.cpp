@@ -19,6 +19,11 @@ Instrument::Instrument(const BinInstrument &i) : h(i.instrument_header) {
 		pan_env[j] = {P[2 * j], P[2 * j + 1]};
 	for (int j = 0; j < std::min(12, nv); ++j)
 		vol_env[j] = {V[2 * j], V[2 * j + 1]};
+	auto sorter = [](pair<sword, sword> const &lhs, pair<sword, sword> const &rhs) {
+		return lhs.first <= rhs.first;
+	};
+	std::sort(pan_env.begin(), pan_env.end(), sorter);
+	std::sort(vol_env.begin(), vol_env.end(), sorter);
 }
 
 string Instrument::get_name() const {
@@ -31,6 +36,13 @@ string Instrument::get_name() const {
 // impl area
 //
 //
+byte Instrument::get_volume_type() const noexcept {
+	return h.volume_type;
+}
+byte Instrument::get_panning_type() const noexcept {
+	return h.panning_type;
+}
+
 const vector<Sample> &Instrument::get_samples() const noexcept {
 	return vs;
 }

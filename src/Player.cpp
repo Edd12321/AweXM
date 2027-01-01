@@ -93,6 +93,7 @@ void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &ou
 				if (s_idx >= S.size())
 					s_idx = 0;
 
+				out.inst    = &I[out.cell.instrument - 1];
 				out.sample  = &S[s_idx];
 				out.volume  = out.sample->get_volume();
 				out.panning = out.sample->get_panning();
@@ -100,6 +101,7 @@ void Player::process_cell_tick0_init(const Pattern::Cell &cell, ChannelState &ou
 						cell.note - 1 + out.sample->get_relative_note_number(),
 						out.sample->get_finetune(),
 						global_state.linear);
+				out.env_tick = 0;
 			}
 		}
 		if (out.sample)
@@ -189,11 +191,23 @@ void Player::render(vector<vector<sword>> &out, size_t framecnt, double rate) {
 			}
 
 			// mixare
-			double P = ch.panning / 256.;
+			double P = ch.panning;
 			double O = 0;
 			if (ch.txy_note_on && ch.active
-			&&  ch.sample_pos >= 0 && static_cast<size_t>(ch.sample_pos) < sample.size())
+			&&  ch.sample_pos >= 0 && static_cast<size_t>(ch.sample_pos) < sample.size()) {
 				O = sample[static_cast<size_t>(ch.sample_pos)] * (ch.volume / 64.) * (ch.v_fade / 65535.);
+				auto T = static_cast<double>(ch.env_tick);
+				if (ch.inst->get_volume_type() & 1) {
+					const auto &Venv = ch.inst->get_volume_envelope();
+					O *= linterp(Venv, T, 64) / 64;
+				}
+				if (ch.inst->get_panning_type() & 1) {
+					const auto &Penv = ch.inst->get_panning_envelope();
+					P += (linterp(Penv, T, 32) - 32) * (128 - std::abs(P - 128)) / 32;
+				}
+			}
+			P = std::min(std::max(0., P / 255), 1.);
+
 			L += O * (global_state.global_volume / 64.) * std::sqrt(1. - P);
 			R += O * (global_state.global_volume / 64.) * std::sqrt(P);
 			if (out[i].size() > 2)
@@ -276,6 +290,8 @@ void Player::advance() {
 
 		} else if (!nice_mode)
 			std::cerr << "Unimplemented effect " << (char)E << byte2hexstr(x)[1] << '\n';
+
+		++state.env_tick;
 	}
 	if (nice_mode && global_state.first_tick)
 		std::cerr << '\n';

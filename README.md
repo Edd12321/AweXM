@@ -31,6 +31,10 @@ build/awexm_main gui
 I plan to extend the GUI mode to a full-on editor/tracker soon, so stay tuned for that.
 
 Cool tracks I recommend testing this player with:
+- [Fearofdark - Rollin' Down The Street, In My Katamari](https://modarchive.org/index.php?request=view_by_moduleid&query=169549);
+- [Fearofdark - Surfin' Down A Sine Wave](https://modarchive.org/index.php?request=view_by_moduleid&query=169104);
+- [Fearofdark - Influenza](https://modarchive.org/index.php?request=view_by_moduleid&query=168914);
+- [Fearofdark - Get A Brian Morans](https://modarchive.org/index.php?request=view_by_moduleid&query=168205);
 - Drozerix vs LHS [#1](https://modarchive.org/index.php?request=view_by_moduleid&query=176125) and [#2](https://modarchive.org/index.php?request=view_by_moduleid&query=174244);
 - [LHS' Reloaded Installer Collection](https://demozoo.org/sceners/11387/);
 - [Kenet & Rez - Unreeeal Superhero 3](https://modarchive.org/index.php?request=view_by_moduleid&query=149252);
@@ -39,14 +43,10 @@ Cool tracks I recommend testing this player with:
 - [Dubmood - Oh YM2149 Sexy Thing!](https://demozoo.org/music/102823/);
 - [Dubmood - The Scene Is Dead](https://demozoo.org/music/352650/);
 - [Dubmood - Track Tracking](https://demozoo.org/music/342096/);
-- [Fearofdark - Surfin' Down A Sine Wave](https://modarchive.org/index.php?request=view_by_moduleid&query=169104);
-- [Fearofdark - Influenza](https://modarchive.org/index.php?request=view_by_moduleid&query=168914);
-- [Fearofdark - Get A Brian Morans](https://modarchive.org/index.php?request=view_by_moduleid&query=168205);
 - [Zalza - My Dirty Old Kamel](https://modarchive.org/index.php?request=view_by_moduleid&query=154017);
 - [Dualtrax - Orion Keygentune 2003](https://demozoo.org/music/395315/).
 
 Tracks that don't sound the best they could (effects not supported properly):
-- [Fearofdark - Rollin' Down The Street, In My Katamari](https://modarchive.org/index.php?request=view_by_moduleid&query=169549) (I think this is due to a lack of envelope/fade-out support. FoD tracks in general sustain notes too much, I ought to look into this soon);
 - [Zabutom - Final Blast](https://modarchive.org/index.php?request=view_by_moduleid&query=205574) (the bass sounds fine but there is no lead melody).
 
 ## Libraries used

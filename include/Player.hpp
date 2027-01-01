@@ -29,6 +29,7 @@ public:
 		word memory['Z' + 1][4] = {};
 
 		double sample_pos{};
+		size_t env_tick{};
 
 		double period{}, target_period{}, p_temp{};
 		word volume{}, v_fade{65535}, faderate{};
@@ -46,6 +47,7 @@ public:
 		int    vibrato_idx{};
 
 		const Sample *sample = nullptr;
+		const Instrument *inst = nullptr;
 		sbyte   loop_dir = +1;
 	};
 	struct GlobalState {
